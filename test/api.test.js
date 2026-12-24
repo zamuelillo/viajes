@@ -1,0 +1,159 @@
+// Levanta `wrangler pages dev` con una D1 temporal: no toca la BD local de desarrollo.
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const cwd = new URL('..', import.meta.url).pathname;
+const wrangler = join(cwd, 'node_modules/wrangler/bin/wrangler.js');
+const state = mkdtempSync(join(tmpdir(), 'viajes-'));
+const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
+let server;
+let base;
+
+async function api(method, path, body, headers) {
+  const res = await fetch(`${base}/api${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: res.status, headers: res.headers, ...(res.status === 204 ? {} : await res.json()) };
+}
+
+const trip = {
+  destination: 'Asturias',
+  start_date: '2027-01-02',
+  end_date: '2027-01-05',
+  season: 'winter',
+  accommodation: 'apartment',
+  transport: 'plane',
+  checked_luggage: false,
+};
+
+before(async () => {
+  for (const file of ['schema.sql', 'seed.sql']) {
+    execFileSync(process.execPath, [wrangler, 'd1', 'execute', 'viajes-db', '--local', '--persist-to', state, `--file=${file}`], { cwd, env });
+  }
+  const port = await new Promise((resolve) => {
+    const probe = createServer().listen(0, () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+  base = `http://127.0.0.1:${port}`;
+  server = spawn(process.execPath, [wrangler, 'pages', 'dev', 'public', '--ip', '127.0.0.1', '--port', String(port), '--persist-to', state], { cwd, env, stdio: 'ignore' });
+  for (let i = 0; i < 120; i++) {
+    if (await fetch(`${base}/api/trips/active`).then((r) => r.ok, () => false)) return;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error('wrangler pages dev no arrancó');
+});
+
+after(async () => {
+  if (server) {
+    server.kill();
+    await new Promise((resolve) => (server.exitCode !== null || server.signalCode ? resolve() : server.once('exit', resolve)));
+  }
+  rmSync(state, { recursive: true, force: true });
+});
+
+test('ciclo completo de un viaje', async () => {
+  assert.equal((await api('GET', '/trips/active')).trip, null);
+
+  // Dos "Iniciar viaje" a la vez: solo uno gana
+  const both = await Promise.all([api('POST', '/trips', trip), api('POST', '/trips', trip)]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
+
+  const active = await api('GET', '/trips/active');
+  const id = active.trip.id;
+  assert.equal(active.headers.get('cache-control'), 'no-store');
+  assert.equal(active.items.length, 26 + 13 + 9 + 5);
+  assert.ok(active.items.every((i) => i.trip_id === id));
+  assert.equal(active.items.filter((i) => i.warn_liquid).length, 3);
+  assert.equal(active.items.filter((i) => i.warn_wear).length, 5);
+
+  // Marcar es idempotente y conserva a quien marcó primero
+  const item = active.items[0].id;
+  await api('PATCH', `/trip-items/${item}`, { is_checked: true, checked_by: 'mama' });
+  const again = await api('PATCH', `/trip-items/${item}`, { is_checked: true, checked_by: 'papa' });
+  assert.deepEqual([again.item.is_checked, again.item.checked_by], [1, 'mama']);
+  const off = await api('PATCH', `/trip-items/${item}`, { is_checked: false });
+  assert.deepEqual([off.item.is_checked, off.item.checked_by], [0, null]);
+
+  await api('PATCH', `/trip-items/${item}`, { is_checked: true, checked_by: 'papa' });
+  assert.equal((await api('POST', `/trips/${id}/reset`)).status, 204);
+  assert.ok((await api('GET', '/trips/active')).items.every((i) => !i.is_checked && !i.checked_by));
+
+  // Ítems sobre la marcha, con y sin plantilla
+  const extra = { name: 'Trineo', category: 'Extras', owner: 'nina' };
+  const saved = await api('POST', `/trips/${id}/items`, { ...extra, save_to_master: true, module_value: 'winter' });
+  const master = (await api('GET', '/master-items')).items.find((i) => i.id === saved.item.master_item_id);
+  assert.deepEqual([master.name, master.module_type, master.module_value], ['Trineo', 'season', 'winter']);
+  const loose = await api('POST', `/trips/${id}/items`, { ...extra, name: 'Cometa' });
+  assert.deepEqual([loose.item.master_item_id, loose.item.added_manually], [null, 1]);
+
+  // Archivar, y promover desde el histórico una sola vez
+  const archived = await api('PATCH', `/trips/${id}`, { status: 'completed', retrospective_notes: 'Sobró ropa' });
+  assert.equal(archived.trip.status, 'completed');
+  assert.equal((await api('PATCH', `/trip-items/${item}`, { is_checked: true, checked_by: 'papa' })).status, 409);
+  assert.equal((await api('POST', `/trips/${id}/items`, extra)).status, 409);
+  assert.equal((await api('POST', `/trips/${id}/reset`)).status, 409);
+  const promotions = await Promise.all([1, 2].map(() => api('POST', `/trip-items/${loose.item.id}/promote`, { module_value: 'summer' })));
+  assert.deepEqual(promotions.map((r) => r.status).sort(), [201, 409]);
+  assert.equal((await api('GET', '/master-items')).items.filter((i) => i.name === 'Cometa').length, 1);
+
+  await api('PATCH', `/trips/${id}`, { retrospective_notes: '' });
+  const [past] = (await api('GET', '/trips')).trips;
+  assert.deepEqual([past.id, past.status, past.retrospective_notes, past.total_items], [id, 'completed', '', 55]);
+
+  assert.equal((await api('DELETE', `/trips/${id}`)).status, 204);
+  assert.equal((await api('GET', `/trips/${id}`)).status, 404);
+});
+
+test('sin avisos de avión si se factura o se va en coche', async () => {
+  const flying = await api('POST', '/trips', { ...trip, checked_luggage: true });
+  assert.equal(flying.items.filter((i) => i.warn_liquid).length, 0);
+  assert.equal(flying.items.filter((i) => i.warn_wear).length, 5);
+  await api('DELETE', `/trips/${flying.trip.id}`);
+
+  const driving = await api('POST', '/trips', { ...trip, transport: 'car', checked_luggage: true });
+  assert.equal(driving.trip.checked_luggage, 0);
+  assert.ok(driving.items.every((i) => !i.warn_liquid && !i.warn_wear));
+  await api('DELETE', `/trips/${driving.trip.id}`);
+});
+
+test('edición de la plantilla', async () => {
+  const fields = { name: 'Prismáticos', category: 'Extras', module_value: 'all' };
+  const { item } = await api('POST', '/master-items', fields);
+  assert.deepEqual([item.owner, item.module_type], ['comun', 'base']);
+  const edited = await api('PUT', `/master-items/${item.id}`, { ...fields, module_value: 'car', notes: 'En la guantera' });
+  assert.deepEqual([edited.item.module_type, edited.item.notes], ['transport', 'En la guantera']);
+  assert.equal((await api('DELETE', `/master-items/${item.id}`)).status, 204);
+  assert.ok(!(await api('GET', '/master-items')).items.some((i) => i.id === item.id));
+  assert.equal((await api('PUT', `/master-items/${item.id}`, fields)).status, 404);
+});
+
+test('rechaza entradas no válidas', async () => {
+  const cases = [
+    ['POST', '/trips', { ...trip, destination: ' ' }],
+    ['POST', '/trips', { ...trip, start_date: '2027-02-31' }],
+    ['POST', '/trips', { ...trip, end_date: '2027-01-01' }],
+    ['POST', '/trips', { ...trip, season: 'spring' }],
+    ['POST', '/trips', []],
+    ['POST', '/master-items', { name: 'x', category: 'y', owner: 'abuela', module_value: 'all' }],
+    ['PATCH', '/trips/1', {}],
+    ['PATCH', '/trip-items/1', {}],
+    ['PATCH', '/trip-items/abc', { is_checked: false }],
+  ];
+  for (const [method, path, body] of cases) {
+    const res = await api(method, path, body);
+    assert.equal(res.status, 400, `${method} ${path} ${JSON.stringify(body)}`);
+    assert.ok(res.error);
+  }
+  assert.equal((await api('PATCH', '/trip-items/99999', { is_checked: false })).status, 404);
+  assert.equal((await api('POST', '/trips', trip, { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+  assert.equal((await api('GET', '/trips/active')).trip, null);
+});

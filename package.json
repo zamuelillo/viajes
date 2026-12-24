@@ -4,6 +4,7 @@
   "type": "module",
   "engines": { "node": ">=22.19.0" },
   "scripts": {
+    "dev": "wrangler pages dev public",
     "db:schema:local": "wrangler d1 execute viajes-db --local --file=./schema.sql",
     "db:seed:local": "wrangler d1 execute viajes-db --local --file=./seed.sql",
     "db:schema:remote": "wrangler d1 execute viajes-db --remote --file=./schema.sql",
