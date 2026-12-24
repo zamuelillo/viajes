@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/overpass';
+
+@theme {
+  --font-sans: 'Overpass Variable', system-ui, sans-serif;
+  --color-sign: #0b4ea2;
+  --color-ground: #edf1f5;
+  --color-ink: #14233b;
+  --color-muted: #52617a;
+  --color-line: #c5cfdc;
+  --color-comun: #0b4ea2;
+  --color-papa: #0f7c6e;
+  --color-mama: #7a4fb5;
+  --color-nina: #f2b705;
+  --color-danger: #b3261e;
+}
+
+@layer base {
+  body {
+    @apply bg-ground text-ink antialiased;
+  }
+  button:not(:disabled),
+  label:has(input),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(20 35 59 / 0.55);
+  }
+}
+
+@layer components {
+  .btn,
+  .btn-primary,
+  .btn-plain {
+    @apply min-h-12 rounded-lg px-4 font-bold disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-sign text-white;
+  }
+  .btn-plain {
+    @apply border-2 border-line bg-white text-ink;
+  }
+  /* 16px como mínimo: por debajo, iOS hace zoom al enfocar. */
+  .field {
+    @apply mt-1 block min-h-12 w-full rounded-lg border-2 border-line bg-white px-3 text-base font-normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
