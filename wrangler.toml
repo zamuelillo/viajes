@@ -1,0 +1,9 @@
+name = "viajes"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "viajes-db"
+# Sustituir por el id real que devuelve `wrangler d1 create viajes-db` (en local vale cualquiera).
+database_id = "00000000-0000-0000-0000-000000000000"
