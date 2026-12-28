@@ -20,10 +20,31 @@ try {
   });
 }
 
+// Datos guardados con la primera versión: plantilla nueva, conservando los viajes y lo añadido a la plantilla (ids > 75).
+function upgrade(old) {
+  const next = new SQL.Database();
+  next.exec(schema + seed);
+  const copy = (table, where, change) => {
+    const rows = old.prepare(`SELECT * FROM ${table} WHERE ${where}`);
+    while (rows.step()) {
+      const row = change(rows.getAsObject());
+      const columns = Object.keys(row);
+      next.run(`INSERT INTO ${table} (${columns}) VALUES (${columns.map(() => '?')})`, Object.values(row));
+    }
+    rows.free();
+  };
+  const masterId = (id) => (id > 75 ? id + 1000 : null);
+  copy('master_items', 'id > 75', (row) => ({ ...row, id: masterId(row.id) }));
+  copy('trips', '1', (row) => row);
+  copy('trip_items', '1', (row) => ({ ...row, master_item_id: masterId(row.master_item_id) }));
+  return next;
+}
+
 const SQL = await initSqlJs();
 const saved = localStorage.getItem(KEY);
-const sqlite = new SQL.Database(saved ? Uint8Array.from(atob(saved), (c) => c.charCodeAt(0)) : undefined);
+let sqlite = new SQL.Database(saved ? Uint8Array.from(atob(saved), (c) => c.charCodeAt(0)) : undefined);
 if (!saved) sqlite.exec(schema + seed);
+if (!sqlite.exec("SELECT 1 FROM pragma_table_info('trip_items') WHERE name = 'quantity'").length) sqlite = upgrade(sqlite);
 const env = { DB: createD1(sqlite) };
 
 function save() {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from './api.js';
-import { MODULES, OWNERS } from './labels.js';
+import { MODULES, OWNERS, formatQuantity } from './labels.js';
 import { Check, ConfirmButton, Dialog, Field, Form, ItemFields, ModuleSelect } from './ui.jsx';
 import { useLoad } from './useLoad.js';
 
@@ -29,6 +29,21 @@ function EditItem({ item, categories, onSaved, onClose }) {
       >
         <ItemFields item={item} categories={categories} />
         <ModuleSelect label="En qué viajes hace falta" defaultValue={item.module_value} />
+        <fieldset>
+          <legend className="font-bold">Cantidad según los días</legend>
+          <p className="text-sm text-muted">Deja vacío el primero si no depende de los días.</p>
+          <div className="mt-1 grid grid-cols-3 gap-3">
+            <Field label="Cada (días)">
+              <input type="number" inputMode="numeric" name="qty_every_days" min={1} max={999} defaultValue={item.qty_every_days ?? ''} className="field" />
+            </Field>
+            <Field label="De más">
+              <input type="number" inputMode="numeric" name="qty_extra" min={0} max={999} defaultValue={item.qty_extra || ''} className="field" />
+            </Field>
+            <Field label="Máximo">
+              <input type="number" inputMode="numeric" name="qty_max" min={1} max={999} defaultValue={item.qty_max ?? ''} className="field" />
+            </Field>
+          </div>
+        </fieldset>
         <Field label="Nota">
           <input name="notes" maxLength={500} defaultValue={item.notes ?? ''} autoComplete="off" className="field" />
         </Field>
@@ -78,7 +93,7 @@ export default function Master() {
               <li key={item.id} className="border-t border-line first:border-t-0">
                 <button type="button" onClick={() => setEditing(item)} className="min-h-14 w-full px-4 py-3 text-left">
                   <span className="block leading-snug font-semibold wrap-anywhere">{item.name}</span>
-                  <span className="block text-sm text-muted">{[OWNERS[item.owner], item.notes].filter(Boolean).join('. ')}</span>
+                  <span className="block text-sm text-muted">{[OWNERS[item.owner], formatQuantity(item), item.notes].filter(Boolean).join('. ')}</span>
                 </button>
               </li>
             ))}

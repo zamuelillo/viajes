@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS master_items (
     module_value TEXT NOT NULL CHECK (module_value IN ('all', 'winter', 'summer', 'hotel', 'apartment', 'car', 'plane')),
     is_liquid_over_100ml INTEGER NOT NULL DEFAULT 0, -- 1 = se oculta o avisa si avion + sin facturar
     wear_on_plane INTEGER NOT NULL DEFAULT 0,        -- 1 = aviso "llevar puesto" en avion + invierno
+    -- Cantidad = una cada qty_every_days días + qty_extra, con tope qty_max. Sin qty_every_days, cantidad fija qty_extra (0 = sin cantidad).
+    qty_every_days INTEGER CHECK (qty_every_days > 0),
+    qty_extra INTEGER NOT NULL DEFAULT 0,
+    qty_max INTEGER,
     notes TEXT,
     is_active INTEGER NOT NULL DEFAULT 1
 );
@@ -21,7 +25,7 @@ CREATE TABLE IF NOT EXISTS trips (
     start_date TEXT NOT NULL, -- YYYY-MM-DD
     end_date TEXT NOT NULL,   -- YYYY-MM-DD
     season TEXT NOT NULL CHECK (season IN ('winter', 'summer')),
-    accommodation TEXT NOT NULL CHECK (accommodation IN ('hotel', 'apartment')),
+    accommodation TEXT NOT NULL CHECK (accommodation IN ('hotel', 'apartment', 'both')),
     transport TEXT NOT NULL CHECK (transport IN ('car', 'plane')),
     checked_luggage INTEGER NOT NULL DEFAULT 0 CHECK (checked_luggage IN (0, 1)), -- solo relevante en avión
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'completed')),
@@ -43,6 +47,7 @@ CREATE TABLE IF NOT EXISTS trip_items (
     owner TEXT NOT NULL DEFAULT 'comun' CHECK (owner IN ('comun', 'papa', 'mama', 'nina')),
     is_liquid_over_100ml INTEGER NOT NULL DEFAULT 0,
     wear_on_plane INTEGER NOT NULL DEFAULT 0,
+    quantity INTEGER, -- calculada con los días del viaje; NULL = sin cantidad
     notes TEXT,
     is_checked INTEGER NOT NULL DEFAULT 0 CHECK (is_checked IN (0, 1)),
     checked_by TEXT CHECK (checked_by IN ('papa', 'mama')),

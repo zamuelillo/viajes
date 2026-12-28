@@ -70,10 +70,12 @@ test('ciclo completo de un viaje', async () => {
   const active = await api('GET', '/trips/active');
   const id = active.trip.id;
   assert.equal(active.headers.get('cache-control'), 'no-store');
-  assert.equal(active.items.length, 26 + 13 + 9 + 5);
+  const master0 = (await api('GET', '/master-items')).items;
+  const expected = master0.filter((i) => ['all', 'winter', 'apartment', 'plane'].includes(i.module_value));
+  assert.deepEqual(active.items.map((i) => i.name), expected.map((i) => i.name));
   assert.ok(active.items.every((i) => i.trip_id === id));
-  assert.equal(active.items.filter((i) => i.warn_liquid).length, 3);
-  assert.equal(active.items.filter((i) => i.warn_wear).length, 5);
+  assert.equal(active.items.filter((i) => i.warn_liquid).length, expected.filter((i) => i.is_liquid_over_100ml).length);
+  assert.equal(active.items.filter((i) => i.warn_wear).length, 6);
 
   // Marcar es idempotente y conserva a quien marcó primero
   const item = active.items[0].id;
@@ -107,7 +109,7 @@ test('ciclo completo de un viaje', async () => {
 
   await api('PATCH', `/trips/${id}`, { retrospective_notes: '' });
   const [past] = (await api('GET', '/trips')).trips;
-  assert.deepEqual([past.id, past.status, past.retrospective_notes, past.total_items], [id, 'completed', '', 55]);
+  assert.deepEqual([past.id, past.status, past.retrospective_notes, past.total_items], [id, 'completed', '', expected.length + 2]);
 
   assert.equal((await api('DELETE', `/trips/${id}`)).status, 204);
   assert.equal((await api('GET', `/trips/${id}`)).status, 404);
@@ -116,7 +118,7 @@ test('ciclo completo de un viaje', async () => {
 test('sin avisos de avión si se factura o se va en coche', async () => {
   const flying = await api('POST', '/trips', { ...trip, checked_luggage: true });
   assert.equal(flying.items.filter((i) => i.warn_liquid).length, 0);
-  assert.equal(flying.items.filter((i) => i.warn_wear).length, 5);
+  assert.equal(flying.items.filter((i) => i.warn_wear).length, 6);
   await api('DELETE', `/trips/${flying.trip.id}`);
 
   const driving = await api('POST', '/trips', { ...trip, transport: 'car', checked_luggage: true });
@@ -125,11 +127,35 @@ test('sin avisos de avión si se factura o se va en coche', async () => {
   await api('DELETE', `/trips/${driving.trip.id}`);
 });
 
+test('cantidades según los días, con tope', async () => {
+  const quantities = async (end_date) => {
+    const { trip: { id }, items } = await api('POST', '/trips', { ...trip, end_date });
+    await api('DELETE', `/trips/${id}`);
+    const of = (name, owner) => items.find((i) => i.name === name && i.owner === owner).quantity;
+    return [of('Calzoncillos', 'papa'), of('Jerséis o forros polares', 'mama'), of('Pares de guantes', 'nina'), of('Termómetro', 'comun')];
+  };
+  assert.deepEqual(await quantities('2027-01-02'), [2, 2, 2, null]); // 1 día
+  assert.deepEqual(await quantities('2027-01-05'), [5, 2, 2, null]); // 4 días
+  assert.deepEqual(await quantities('2027-01-20'), [8, 3, 2, null]); // 19 días: manda el tope
+});
+
+test('hotel y apartamento en el mismo viaje, sin repetidos', async () => {
+  const names = {};
+  for (const accommodation of ['hotel', 'apartment', 'both']) {
+    const created = await api('POST', '/trips', { ...trip, accommodation });
+    names[accommodation] = created.items.map((i) => `${i.name}|${i.owner}`);
+    await api('DELETE', `/trips/${created.trip.id}`);
+  }
+  assert.equal(new Set(names.both).size, names.both.length);
+  assert.deepEqual(new Set(names.both), new Set([...names.hotel, ...names.apartment]));
+});
+
 test('edición de la plantilla', async () => {
   const fields = { name: 'Prismáticos', category: 'Extras', module_value: 'all' };
   const { item } = await api('POST', '/master-items', fields);
   assert.deepEqual([item.owner, item.module_type], ['comun', 'base']);
-  const edited = await api('PUT', `/master-items/${item.id}`, { ...fields, module_value: 'car', notes: 'En la guantera' });
+  const edited = await api('PUT', `/master-items/${item.id}`, { ...fields, module_value: 'car', notes: 'En la guantera', qty_every_days: '2', qty_extra: '', qty_max: '4' });
+  assert.deepEqual([edited.item.qty_every_days, edited.item.qty_extra, edited.item.qty_max], [2, 0, 4]);
   assert.deepEqual([edited.item.module_type, edited.item.notes], ['transport', 'En la guantera']);
   assert.equal((await api('DELETE', `/master-items/${item.id}`)).status, 204);
   assert.ok(!(await api('GET', '/master-items')).items.some((i) => i.id === item.id));
@@ -144,6 +170,7 @@ test('rechaza entradas no válidas', async () => {
     ['POST', '/trips', { ...trip, season: 'spring' }],
     ['POST', '/trips', []],
     ['POST', '/master-items', { name: 'x', category: 'y', owner: 'abuela', module_value: 'all' }],
+    ['POST', '/master-items', { name: 'x', category: 'y', module_value: 'all', qty_every_days: 0 }],
     ['PATCH', '/trips/1', {}],
     ['PATCH', '/trip-items/1', {}],
     ['PATCH', '/trip-items/abc', { is_checked: false }],

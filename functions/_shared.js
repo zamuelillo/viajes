@@ -76,6 +76,20 @@ export function itemValues(body) {
   ];
 }
 
+function wholeNumber(body, field, min) {
+  const value = body[field] ?? '';
+  if (value === '') return null;
+  if (!/^\d{1,3}$/.test(value) || Number(value) < min) {
+    throw new HttpError(400, `"${field}" debe ser un número entero entre ${min} y 999`);
+  }
+  return Number(value);
+}
+
+// En el orden de las columnas qty_every_days, qty_extra, qty_max.
+export function quantityValues(body) {
+  return [wholeNumber(body, 'qty_every_days', 1), wholeNumber(body, 'qty_extra', 0) ?? 0, wholeNumber(body, 'qty_max', 1)];
+}
+
 // En el orden de las columnas module_type, module_value.
 export function moduleValues(body) {
   const value = oneOf(body, 'module_value', Object.keys(MODULE_TYPES));

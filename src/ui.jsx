@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MODULES, OWNERS, formatDates, tripModules } from './labels.js';
+import { LABELS, MODULES, OWNERS, formatDates, tripModules } from './labels.js';
 
 export function Dialog({ title, onClose, children }) {
   const ref = useRef(null);
@@ -80,7 +80,7 @@ export function Choice({ legend, name, options, value, onChange }) {
         {options.map((option) => (
           <label
             key={option}
-            className="flex min-h-14 items-center gap-3 rounded-lg border-2 border-line bg-white px-4 text-lg font-bold has-checked:border-sign has-checked:bg-sign has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2"
+            className="flex min-h-14 items-center gap-3 rounded-lg border-2 border-line bg-white px-4 text-lg last:odd:col-span-2 font-bold has-checked:border-sign has-checked:bg-sign has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2"
           >
             <input
               type="radio"
@@ -89,9 +89,9 @@ export function Choice({ legend, name, options, value, onChange }) {
               required
               checked={value === undefined ? undefined : value === option}
               onChange={onChange && (() => onChange(option))}
-              className="size-5 accent-white outline-none"
+              className="size-5 shrink-0 accent-white outline-none"
             />
-            {MODULES[option]}
+            {LABELS[option]}
           </label>
         ))}
       </div>

@@ -53,6 +53,7 @@ function Item({ item, onToggle }) {
           )}
           {done && item.checked_by && <span className="block text-sm text-muted">Lo metió {OWNERS[item.checked_by]}</span>}
         </span>
+        {item.quantity && <span className={`text-xl leading-snug font-extrabold tabular-nums ${done ? 'text-muted' : 'text-sign'}`}>×{item.quantity}</span>}
       </label>
     </li>
   );

@@ -1,4 +1,4 @@
-import { HttpError, idParam, itemValues, moduleValues, readBody } from '../../_shared.js';
+import { HttpError, idParam, itemValues, moduleValues, quantityValues, readBody } from '../../_shared.js';
 
 // Sustituye el ítem completo: hay que enviar todos los campos.
 export async function onRequestPut({ request, params, env }) {
@@ -6,9 +6,9 @@ export async function onRequestPut({ request, params, env }) {
   const item = await env.DB.prepare(
     `UPDATE master_items
      SET name = ?, category = ?, owner = ?, is_liquid_over_100ml = ?, wear_on_plane = ?, notes = ?,
-         module_type = ?, module_value = ?
+         module_type = ?, module_value = ?, qty_every_days = ?, qty_extra = ?, qty_max = ?
      WHERE id = ? AND is_active = 1 RETURNING *`,
-  ).bind(...itemValues(body), ...moduleValues(body), idParam(params)).first();
+  ).bind(...itemValues(body), ...moduleValues(body), ...quantityValues(body), idParam(params)).first();
   if (!item) throw new HttpError(404, 'Ítem no encontrado');
   return Response.json({ item });
 }
