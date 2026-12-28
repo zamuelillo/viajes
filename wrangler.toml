@@ -5,5 +5,5 @@ pages_build_output_dir = "./dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "viajes-db"
-# Sustituir por el id real que devuelve `wrangler d1 create viajes-db` (en local vale cualquiera).
-database_id = "00000000-0000-0000-0000-000000000000"
+# Al cambiar este id, la BD local empieza vacía: hay que volver a aplicar schema.sql y seed.sql.
+database_id = "e4f0e811-121c-4fc7-a2e5-36969763268a"
