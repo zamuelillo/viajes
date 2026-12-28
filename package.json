@@ -9,6 +9,7 @@
     "dev": "vite",
     "dev:api": "wrangler pages dev public",
     "build": "vite build",
+    "build:demo": "vite build --config demo/vite.config.js",
     "preview": "vite build && wrangler pages dev",
     "deploy": "vite build && wrangler pages deploy --branch main",
     "db:schema:local": "wrangler d1 execute viajes-db --local --file=./schema.sql",
@@ -25,6 +26,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.4.0",
+    "sql.js": "^1.17.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.5",
     "wrangler": "^4.177.0"

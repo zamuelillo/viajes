@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { OWNERS } from './labels.js';
-import { Check, Dialog, Field, Form, ItemFields, ModuleSelect, TripSign } from './ui.jsx';
+import { Check, ConfirmButton, Dialog, Field, Form, ItemFields, ModuleSelect, TripSign } from './ui.jsx';
 
 const OWNER_COLORS = { comun: 'text-comun', papa: 'text-papa', mama: 'text-mama', nina: 'text-nina' };
 const count = (items) => items.filter((item) => item.is_checked).length;
@@ -99,13 +99,12 @@ function RestartTrip({ trip, store, onArchive, onClose }) {
           <p className="mt-1 text-sm text-muted">Este viaje pasa al histórico.</p>
         </div>
         <div>
-          <button
-            type="button"
-            className="btn w-full border-2 border-danger bg-white text-danger"
-            onClick={() => confirm(`¿Borrar el viaje a ${trip.destination} y su lista? No se puede recuperar.`) && run('DELETE', `/trips/${trip.id}`)}
-          >
-            Borrar viaje
-          </button>
+          <ConfirmButton
+            label="Borrar viaje"
+            question={`¿Borrar el viaje a ${trip.destination} y su lista? No se puede recuperar.`}
+            confirmLabel="Sí, borrar"
+            onConfirm={() => run('DELETE', `/trips/${trip.id}`)}
+          />
           <p className="mt-1 text-sm text-muted">No queda en el histórico.</p>
         </div>
         {error && <p role="alert" className="font-bold text-danger">{error}</p>}

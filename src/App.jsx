@@ -31,7 +31,7 @@ export default function App() {
   const [profile, setProfile] = useState(() => localStorage.getItem('profile'));
   const [toast, setToast] = useState(null);
   const { data, offline } = useSyncExternalStore(store.subscribe, store.getState);
-  const [tab, id] = useSyncExternalStore(onHash, () => location.hash).slice(1).split('/');
+  const [tab, id] = useSyncExternalStore(onHash, () => location.hash).slice(1).split('-');
   const current = tab in TABS ? tab : 'viaje';
 
   useEffect(() => {

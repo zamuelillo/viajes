@@ -48,6 +48,21 @@ export function Form({ onSubmit, submitLabel, children }) {
   );
 }
 
+// Acción irreversible: el primer toque pregunta y el segundo la ejecuta.
+export function ConfirmButton({ label, question, confirmLabel, onConfirm, className = '' }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <button type="button" onClick={() => setAsking(true)} className={`btn w-full text-danger ${className}`}>{label}</button>;
+  return (
+    <div role="group" aria-label={label} className={className}>
+      <p role="alert" className="mb-2 font-bold">{question}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" autoFocus onClick={() => setAsking(false)} className="btn-plain">Cancelar</button>
+        <button type="button" onClick={onConfirm} className="btn bg-danger text-white">{confirmLabel}</button>
+      </div>
+    </div>
+  );
+}
+
 export function Field({ label, children }) {
   return (
     <label className="block font-bold">

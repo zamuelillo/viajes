@@ -14,7 +14,7 @@ export function History() {
       <ul className="space-y-2">
         {data?.trips.map((trip) => (
           <li key={trip.id}>
-            <a href={`#historico/${trip.id}`} className="block rounded-lg bg-white px-4 py-3">
+            <a href={`#historico-${trip.id}`} className="block rounded-lg bg-white px-4 py-3">
               <span className="block text-xl font-extrabold wrap-anywhere">{trip.destination}</span>
               <span className="block">{formatDates(trip)}</span>
               <span className="block text-sm text-muted">{tripModules(trip).join(', ')}. {trip.checked_items} de {trip.total_items} en la maleta.</span>

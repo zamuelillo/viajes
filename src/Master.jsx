@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { api } from './api.js';
 import { MODULES, OWNERS } from './labels.js';
-import { Check, Dialog, Field, Form, ItemFields, ModuleSelect } from './ui.jsx';
+import { Check, ConfirmButton, Dialog, Field, Form, ItemFields, ModuleSelect } from './ui.jsx';
 import { useLoad } from './useLoad.js';
 
 function EditItem({ item, categories, onSaved, onClose }) {
   const [error, setError] = useState(null);
   const remove = async () => {
-    if (!confirm(`¿Quitar "${item.name}" de la plantilla? Los viajes ya creados no cambian.`)) return;
     try {
       await api('DELETE', `/master-items/${item.id}`);
       onSaved();
@@ -38,7 +37,15 @@ function EditItem({ item, categories, onSaved, onClose }) {
           <Check name="wear_on_plane" defaultChecked={item.wear_on_plane === 1} label="Llevar puesto en avión en invierno" />
         </div>
       </Form>
-      {item.id && <button type="button" onClick={remove} className="btn mt-3 w-full text-danger">Quitar de la plantilla</button>}
+      {item.id && (
+        <ConfirmButton
+          className="mt-3"
+          label="Quitar de la plantilla"
+          question={`¿Quitar "${item.name}" de la plantilla? Los viajes ya creados no cambian.`}
+          confirmLabel="Sí, quitar"
+          onConfirm={remove}
+        />
+      )}
       {error && <p role="alert" className="font-bold text-danger">{error}</p>}
     </Dialog>
   );
