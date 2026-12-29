@@ -6,8 +6,8 @@ export async function onRequestPost({ request, params, env }) {
   const id = idParam(params);
   const [, linked] = await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO master_items (name, category, owner, is_liquid_over_100ml, wear_on_plane, notes, module_type, module_value)
-       SELECT name, category, owner, is_liquid_over_100ml, wear_on_plane, notes, ?, ?
+      `INSERT INTO master_items (name, category, owner, is_liquid_over_100ml, wear_on_plane, notes, qty_extra, module_type, module_value)
+       SELECT name, category, owner, is_liquid_over_100ml, wear_on_plane, notes, coalesce(quantity, 0), ?, ?
        FROM trip_items WHERE id = ? AND master_item_id IS NULL`,
     ).bind(...module, id),
     env.DB.prepare(

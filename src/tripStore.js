@@ -30,8 +30,11 @@ export function createTripStore(api) {
   // Sin id, el viaje en curso o el más próximo.
   function open(id) {
     path = `/trips/${id ?? 'active'}`;
-    server = null;
-    set({ data: null });
+    // El mismo viaje, con o sin id en la ruta, no hace falta volver a cargarlo.
+    if (!id || String(state.data?.trip?.id) !== String(id)) {
+      server = null;
+      set({ data: null });
+    }
     return refresh();
   }
 

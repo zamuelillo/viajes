@@ -76,7 +76,7 @@ export function itemValues(body) {
   ];
 }
 
-function wholeNumber(body, field, min) {
+export function wholeNumber(body, field, min) {
   const value = body[field] ?? '';
   if (value === '') return null;
   if (!/^\d{1,3}$/.test(value) || Number(value) < min) {
@@ -96,6 +96,36 @@ export function moduleValues(body) {
   return [MODULE_TYPES[value], value];
 }
 
+// columns: en el orden destination, start_date, end_date, season, accommodation, transport, checked_luggage.
+// choice: parámetros de SELECTION.
+export function tripValues(body) {
+  const destination = text(body, 'destination');
+  const start = date(body, 'start_date');
+  const end = date(body, 'end_date');
+  if (end < start) throw new HttpError(400, 'La fecha de vuelta es anterior a la de salida');
+  const season = oneOf(body, 'season', ['winter', 'summer']);
+  const accommodation = oneOf(body, 'accommodation', ['hotel', 'apartment', 'both']);
+  const transport = oneOf(body, 'transport', ['car', 'plane']);
+  const checkedLuggage = transport === 'plane' ? flag(body, 'checked_luggage') : 0;
+  const lodgings = accommodation === 'both' ? ['hotel', 'apartment'] : [accommodation, accommodation];
+  const days = (Date.parse(end) - Date.parse(start)) / 86400000 + 1; // incluye el de salida y el de vuelta
+  return {
+    columns: [destination, start, end, season, accommodation, transport, checkedLuggage],
+    choice: [days, season, ...lodgings, transport],
+  };
+}
+
+// Ítems de la plantilla que tocan en un viaje, con su cantidad.
+export const SELECTION = `
+  SELECT min(id) AS id, name, category, owner, is_liquid_over_100ml, wear_on_plane, notes,
+         CASE WHEN qty_every_days IS NULL THEN nullif(qty_extra, 0)
+              ELSE min((CAST(? AS INTEGER) + qty_every_days - 1) / qty_every_days + qty_extra, coalesce(qty_max, 999))
+         END AS quantity
+  FROM master_items
+  WHERE is_active = 1 AND module_value IN ('all', ?, ?, ?, ?)
+  GROUP BY name, owner -- lo que coincide en dos módulos (hotel y apartamento) va una sola vez
+  ORDER BY min(id)`;
+
 export async function requireActiveTrip(db, id) {
   const trip = await db.prepare('SELECT status FROM trips WHERE id = ?').bind(id).first();
   if (!trip) throw new HttpError(404, 'Viaje no encontrado');
@@ -104,7 +134,7 @@ export async function requireActiveTrip(db, id) {
 
 export async function tripWithItems(db, trip) {
   const { results } = await db
-    .prepare('SELECT * FROM trip_items WHERE trip_id = ? ORDER BY id')
+    .prepare('SELECT * FROM trip_items WHERE trip_id = ? ORDER BY coalesce(master_item_id, 1000000000 + id), id')
     .bind(trip.id)
     .all();
   const plane = trip.transport === 'plane';

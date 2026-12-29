@@ -12,11 +12,11 @@ export const MODULES = {
 
 export const LABELS = { ...MODULES, both: 'Hotel y apartamento' };
 
-const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-// Incluye el día de salida y el de vuelta.
-export function formatDays(start, end) {
-  const days = (new Date(end) - new Date(start)) / 86400000 + 1;
+// Incluye el día de salida y el de vuelta; con extra = 0, los que faltan hasta end.
+export function formatDays(start, end, extra = 1) {
+  const days = (new Date(end) - new Date(start)) / 86400000 + extra;
   return `${days} ${days === 1 ? 'día' : 'días'}`;
 }
 
@@ -33,8 +33,32 @@ export function groupTrips(trips, today) {
   return groups;
 }
 
+// Días de un mes 'AAAA-MM' y huecos antes del día 1, con la semana empezando en lunes.
+export function monthDays(month) {
+  const first = new Date(month);
+  const count = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return {
+    offset: (first.getUTCDay() + 6) % 7,
+    days: Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`),
+  };
+}
+
+// Agrupa los ítems de un viaje por responsable y categoría, en el orden en que llegan.
+export function tripSections(items) {
+  const sections = new Map();
+  for (const item of items) {
+    const key = `${item.owner}/${item.category}`;
+    if (!sections.has(key)) sections.set(key, { owner: item.owner, category: item.category, items: [] });
+    sections.get(key).items.push(item);
+  }
+  return [...sections.values()];
+}
+
+// Bajo el nombre de cada persona, "Ropa Papá" se lee mejor como "Ropa".
+export const sectionName = ({ owner, category }) => category.replace(` ${OWNERS[owner]}`, '');
+
 export function formatQuantity({ qty_every_days: every, qty_extra: extra, qty_max: max }) {
-  if (!every) return extra ? `Cantidad: ${extra}` : null;
+  if (!every) return extra ? String(extra) : null;
   return [every === 1 ? '1 al día' : `1 cada ${every} días`, extra > 0 && `${extra} de más`, max && `máximo ${max}`].filter(Boolean).join(', ');
 }
 

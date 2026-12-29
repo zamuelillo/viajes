@@ -2,22 +2,55 @@
 @import '@fontsource-variable/overpass';
 
 @theme {
-  --font-sans: 'Overpass Variable', system-ui, sans-serif;
+  --font-sans: -apple-system, system-ui, sans-serif;
+  --font-road: 'Overpass Variable', system-ui, sans-serif;
   --color-sign: #0b4ea2;
-  --color-ground: #edf1f5;
-  --color-ink: #14233b;
-  --color-muted: #52617a;
-  --color-line: #c5cfdc;
+  --color-tint: #0b4ea2; /* azul de textos e iconos; el de la señal no cambia en oscuro */
+  --color-ground: #f2f2f7;
+  --color-card: #fff;
+  --color-raised: #fff;
+  --color-fill: #7878801f;
+  --color-ink: #111;
+  --color-muted: #63636b;
+  --color-line: #d3d3d8;
   --color-comun: #0b4ea2;
   --color-papa: #0f7c6e;
   --color-mama: #7a4fb5;
   --color-nina: #f2b705;
-  --color-danger: #b3261e;
+  --color-danger: #c4001a;
+}
+
+:root {
+  color-scheme: light dark;
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.85);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-tint: #7db4ff;
+    --color-ground: #000;
+    --color-card: #1c1c1e;
+    --color-raised: #636366;
+    --color-fill: #7878805c;
+    --color-ink: #fff;
+    --color-muted: #a1a1a9;
+    --color-line: #38383b;
+    --color-danger: #ff6961;
+    --glass: rgb(44 44 48 / 0.66);
+    --glass-edge: rgb(255 255 255 / 0.22);
+  }
+  dialog {
+    --color-ground: #1c1c1e;
+    --color-card: #2c2c2e;
+    --color-line: #48484a;
+  }
 }
 
 @layer base {
   body {
-    @apply bg-ground text-ink antialiased;
+    @apply bg-ground text-[1.0625rem] text-ink antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
   button:not(:disabled),
   label:has(input),
@@ -25,11 +58,11 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid var(--color-ink);
+    outline: 3px solid var(--color-tint);
     outline-offset: 2px;
   }
   dialog::backdrop {
-    background: rgb(20 35 59 / 0.55);
+    background: rgb(0 0 0 / 0.35);
   }
 }
 
@@ -37,22 +70,90 @@
   .btn,
   .btn-primary,
   .btn-plain {
-    @apply min-h-12 rounded-lg px-4 font-bold disabled:opacity-50;
+    @apply min-h-13 rounded-full px-5 font-semibold disabled:opacity-50;
   }
   .btn-primary {
     @apply bg-sign text-white;
   }
   .btn-plain {
-    @apply border-2 border-line bg-white text-ink;
+    @apply bg-fill text-ink;
   }
+
+  .glass {
+    background: linear-gradient(160deg, var(--glass-edge), var(--glass) 45%);
+    -webkit-backdrop-filter: blur(16px) saturate(1.8);
+    backdrop-filter: blur(16px) saturate(1.8);
+    box-shadow:
+      0 6px 24px rgb(0 0 0 / 0.16),
+      inset 1px 1px 1px var(--glass-edge),
+      inset -1px -1px 1px var(--glass);
+  }
+  .glass-btn {
+    @apply pointer-events-auto flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full font-semibold text-tint;
+  }
+
+  .title {
+    @apply font-road text-4xl font-extrabold tracking-tight wrap-anywhere;
+  }
+  .heading {
+    @apply mb-2 flex items-center gap-2 px-3 text-xl font-bold;
+  }
+
+  /* Lista agrupada de iPhone: tarjeta con filas y separadores que no llegan al borde izquierdo. */
+  .group-card {
+    @apply overflow-hidden rounded-3xl bg-card;
+  }
+  .row {
+    @apply relative flex min-h-13 w-full items-center gap-3 px-4 py-2 text-left has-[input:focus-visible]:outline-3 has-[input:focus-visible]:-outline-offset-3 has-[input:focus-visible]:outline-tint;
+  }
+  li + li > .row::before,
+  .row + .row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: var(--inset, 1rem);
+    border-top: 1px solid var(--color-line);
+  }
+
   /* 16px como mínimo: por debajo, iOS hace zoom al enfocar. */
   .field {
-    @apply mt-1 block min-h-12 w-full rounded-lg border-2 border-line bg-white px-3 text-base font-normal;
+    @apply block min-h-13 w-full rounded-3xl bg-card px-4 text-[1.0625rem] font-normal placeholder:text-muted;
+  }
+  .row-field {
+    @apply min-h-9 min-w-0 flex-1 bg-transparent text-right text-[1.0625rem] text-muted outline-none placeholder:text-muted;
+  }
+  .segments {
+    @apply grid auto-cols-fr grid-flow-col rounded-full bg-fill p-[3px];
+  }
+  .segment {
+    @apply flex min-h-10 items-center justify-center rounded-full px-1 text-center text-[0.9375rem] font-semibold has-checked:bg-raised has-checked:shadow-sm has-focus-visible:outline-3 has-focus-visible:outline-tint;
+  }
+  .switch {
+    @apply h-7 w-16 shrink-0 appearance-none rounded-full bg-fill p-0.5 outline-none before:block before:h-6 before:w-9.5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-[#248a3d] checked:before:translate-x-5.5;
+  }
+
+  .sheet {
+    transition:
+      translate 0.3s cubic-bezier(0.2, 0.9, 0.3, 1),
+      display 0.3s allow-discrete;
+  }
+  @starting-style {
+    .sheet[open] {
+      translate: 0 100%;
+    }
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--color-card);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  ::before {
     transition: none !important;
   }
 }

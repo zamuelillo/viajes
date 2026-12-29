@@ -92,15 +92,15 @@ Al crear un viaje, el backend consulta `master_items` y genera `trip_items` sigu
 
 ### A. Pantalla Principal: Viaje Activo
 * **Cabecera:** Destino, fechas, etiquetas de los módulos activos (ej. `Invierno` · `Apartamento` · `Coche`) y barra de progreso global (`24 / 45 ítems`).
-* **Filtros rápidos:** Por categoría, por responsable (`Todos`, `Papá`, `Mamá`, `Niña`) y botón de *"Ocultar completados"*.
-* **Checklist interactivo:** Tocar un ítem lo marca/desmarca al instante (optimistic UI) indicando quién lo marcó.
-* **Añadir ítem rápido:** Input para añadir algo puntual de este viaje (con opción *"Guardar también en la plantilla maestra"*).
-* **Botones de acción principales:**
-  * **`Iniciar viaje`** (visible si no hay viaje activo, o para archivar el actual y empezar uno nuevo).
-  * **`Reiniciar viaje`**: Abre un diálogo con dos opciones claras para evitar errores:
-    1. *Desmarcar todo:* Mantiene el destino y la lista actual, pero pone todos los checks a `0`.
-    2. *Cancelar / Empezar de cero:* Borra el viaje activo y vuelve al formulario de inicio.
-  * **`Finalizar y archivar viaje`**: Cierra el viaje, pide una nota rápida de retrospectiva (*"¿Qué faltó o sobró?"*) y lo guarda en el histórico.
+* **Secciones:** Los ítems se agrupan por responsable (con su maleta, que se llena) y categoría. Al tocar una sección se abre su lista.
+* **Checklist interactivo:** Tocar un ítem lo marca/desmarca al instante (optimistic UI) indicando quién lo marcó. Lo marcado baja a *"En la maleta"*.
+* **Botón `+`:** Añade algo puntual a este viaje, con cantidad y la opción *"Guardar en la plantilla"*.
+* **Menú `···`:**
+  * **`Ocultar completados`**.
+  * **`Cambiar fechas o datos`**: Rehace la lista y las cantidades. Lo ya marcado y lo añadido a mano se queda.
+  * **`Desmarcar todo`**: Mantiene el destino y la lista, pero pone todos los checks a `0`.
+  * **`Finalizar y archivar`**: Pide una nota rápida de retrospectiva (*"¿Qué faltó o sobró?"*) y pasa el viaje a Pasados.
+  * **`Borrar viaje`**: Lo elimina con su lista, tras confirmar.
 
 ### B. Modal / Formulario: "Iniciar Viaje"
 Al pulsar **Iniciar viaje**, solicita:
@@ -112,8 +112,8 @@ Al pulsar **Iniciar viaje**, solicita:
    * *Condicional:* Si elige `Avión`, aparece un switch: *"¿Facturamos maleta?"*.
 6. Botón **"Generar lista de viaje"**.
 
-### C. Pantalla: Histórico de Viajes
-* Listado cronológico de viajes pasados con destino, fechas y módulos usados.
+### C. Pantalla: Viajes
+* Viajes en curso, futuros y pasados, con destino, fechas y módulos usados. El botón `+` inicia uno nuevo.
 * Al abrir un viaje pasado se puede ver:
   * Qué ítems se añadieron manualmente en ese viaje (señal de que quizá deban pasar a la plantilla maestra).
   * Las **notas de retrospectiva** (editable en cualquier momento).

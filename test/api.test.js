@@ -95,7 +95,7 @@ test('ciclo completo de un viaje', async () => {
   const saved = await api('POST', `/trips/${id}/items`, { ...extra, save_to_master: true, module_value: 'winter' });
   const master = (await api('GET', '/master-items')).items.find((i) => i.id === saved.item.master_item_id);
   assert.deepEqual([master.name, master.module_type, master.module_value], ['Trineo', 'season', 'winter']);
-  const loose = await api('POST', `/trips/${id}/items`, { ...extra, name: 'Cometa' });
+  const loose = await api('POST', `/trips/${id}/items`, { ...extra, name: 'Cometa', quantity: 2 });
   assert.deepEqual([loose.item.master_item_id, loose.item.added_manually], [null, 1]);
 
   // Archivar, y promover desde el histórico una sola vez
@@ -106,7 +106,7 @@ test('ciclo completo de un viaje', async () => {
   assert.equal((await api('POST', `/trips/${id}/reset`)).status, 409);
   const promotions = await Promise.all([1, 2].map(() => api('POST', `/trip-items/${loose.item.id}/promote`, { module_value: 'summer' })));
   assert.deepEqual(promotions.map((r) => r.status).sort(), [201, 409]);
-  assert.equal((await api('GET', '/master-items')).items.filter((i) => i.name === 'Cometa').length, 1);
+  assert.deepEqual((await api('GET', '/master-items')).items.filter((i) => i.name === 'Cometa').map((i) => i.qty_extra), [2]);
 
   await api('PATCH', `/trips/${id}`, { retrospective_notes: '' });
   const [past] = (await api('GET', '/trips')).trips;
@@ -114,6 +114,33 @@ test('ciclo completo de un viaje', async () => {
 
   assert.equal((await api('DELETE', `/trips/${id}`)).status, 204);
   assert.equal((await api('GET', `/trips/${id}`)).status, 404);
+});
+
+test('cambiar los datos rehace la lista sin perder lo marcado ni lo añadido', async () => {
+  const car = { ...trip, transport: 'car', accommodation: 'both' };
+  const { trip: { id }, items } = await api('POST', '/trips', trip);
+  const find = (list, name) => list.find((i) => i.name === name);
+  const pillow = find(items, 'Cojín de viaje').id; // solo avión
+  const socks = find(items, 'Calzoncillos').id;
+  for (const item of [pillow, socks]) await api('PATCH', `/trip-items/${item}`, { is_checked: true, checked_by: 'mama' });
+  await api('POST', `/trips/${id}/items`, { name: 'Trípode', category: 'Extras' });
+
+  const edited = await api('PUT', `/trips/${id}`, { ...car, end_date: '2027-01-07' });
+  assert.deepEqual([edited.trip.transport, edited.trip.end_date], ['car', '2027-01-07']);
+  const kept = find(edited.items, 'Calzoncillos');
+  assert.deepEqual([kept.id, kept.is_checked, kept.checked_by, kept.quantity], [socks, 1, 'mama', 7]);
+  assert.ok(edited.items.some((i) => i.id === pillow), 'lo ya metido se queda');
+  assert.ok(!find(edited.items, 'Tarjetas de embarque descargadas offline'));
+
+  const fresh = await api('POST', '/trips', { ...car, end_date: '2027-01-07' });
+  const names = (list) => list.map((i) => `${i.name}|${i.owner}|${i.quantity}`);
+  const extra = ['Trípode|comun|null', `Cojín de viaje|${items.find((i) => i.id === pillow).owner}|null`];
+  assert.deepEqual(names(edited.items).filter((n) => !extra.includes(n)), names(fresh.items));
+
+  await api('PATCH', `/trips/${id}`, { status: 'completed' });
+  assert.equal((await api('PUT', `/trips/${id}`, car)).status, 409);
+  await api('DELETE', `/trips/${id}`);
+  await api('DELETE', `/trips/${fresh.trip.id}`);
 });
 
 test('sin elegir viaje se abre el que está en curso o el más próximo', async () => {

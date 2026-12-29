@@ -1,97 +1,182 @@
+import { Check as Tick, ChevronLeft, ChevronRight, Ellipsis, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { LABELS, MODULES, OWNERS, formatDates, tripModules } from './labels.js';
+import { MODULES, OWNERS, formatDates, tripModules } from './labels.js';
 
-export function Dialog({ title, onClose, children }) {
+// Una sola hoja abierta a la vez: su botón de confirmar envía este formulario.
+const SHEET_FORM = 'sheet-form';
+
+// Barra de botones de cristal que se queda arriba mientras el contenido pasa por debajo.
+export function TopBar({ left, right }) {
+  return (
+    <div className="pointer-events-none sticky top-[max(0.5rem,env(safe-area-inset-top))] z-10 mb-2 flex min-h-11 items-center justify-between gap-3">
+      {left ?? <span />}
+      {right}
+    </div>
+  );
+}
+
+// Vuelve con el historial si se venía de ahí, para recuperar la posición; si no, es un enlace normal.
+let previous = null;
+addEventListener('hashchange', (event) => {
+  previous = new URL(event.oldURL).hash || '#viaje';
+});
+export function BackLink({ href, label }) {
+  const back = (event) => {
+    if (previous !== href) return;
+    event.preventDefault();
+    history.back();
+  };
+  return <a href={href} onClick={back} aria-label={label} className="glass glass-btn"><ChevronLeft aria-hidden="true" /></a>;
+}
+
+// actions: [{ label, icon, onClick, danger }]
+export function Menu({ actions }) {
+  return (
+    <>
+      <button type="button" popoverTarget="menu" aria-label="Más opciones" className="glass glass-btn"><Ellipsis aria-hidden="true" /></button>
+      <div
+        id="menu"
+        popover="auto"
+        className="glass pointer-events-auto inset-auto top-[calc(max(0.5rem,env(safe-area-inset-top))+3.25rem)] right-[max(1rem,calc(50%-16rem))] w-72 rounded-[2rem] py-2 text-ink [--glass:color-mix(in_srgb,var(--color-card)_82%,transparent)]"
+      >
+        <ul>
+          {actions.map(({ label, icon: Icon, onClick, danger }) => (
+            <li key={label} className="[--inset:3.25rem]">
+              <button type="button" popoverTarget="menu" popoverTargetAction="hide" onClick={onClick} className={`row ${danger ? 'text-danger' : ''}`}>
+                <Icon aria-hidden="true" size={21} />
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
+
+export function AddButton({ label, onClick }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="fixed right-[max(1rem,calc(50%-16rem))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid size-16 place-items-center rounded-full bg-nina text-black shadow-lg"
+    >
+      <Plus aria-hidden="true" size={28} />
+    </button>
+  );
+}
+
+// Hoja inferior. Con submitLabel, el botón de arriba a la derecha envía el Form que contiene.
+export function Dialog({ title, submitLabel, onClose, children }) {
   const ref = useRef(null);
+  const start = useRef(null);
   useEffect(() => {
     ref.current.showModal();
   }, []);
+  const drag = (event) => {
+    if (start.current !== null) ref.current.style.translate = `0 ${Math.max(0, event.clientY - start.current)}px`;
+  };
+  const drop = (event) => {
+    const distance = event.clientY - start.current;
+    start.current = null;
+    ref.current.style.transition = '';
+    ref.current.style.translate = '';
+    if (event.type === 'pointerup' && distance > 90) onClose();
+  };
   return (
     <dialog
       ref={ref}
       onClose={onClose}
       aria-label={title}
-      className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-ground p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink sm:mb-auto sm:rounded-2xl"
+      className="sheet mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[2.25rem] bg-ground px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-ink sm:mb-auto sm:rounded-[2.25rem]"
     >
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-2xl font-extrabold">{title}</h2>
-        <button type="button" onClick={onClose} className="min-h-11 px-2 font-bold text-sign">
-          Cerrar
-        </button>
+      <div
+        aria-hidden="true"
+        className="-mx-4 flex h-6 touch-none justify-center pt-2"
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          start.current = event.clientY;
+          ref.current.style.transition = 'none';
+        }}
+        onPointerMove={drag}
+        onPointerUp={drop}
+        onPointerCancel={drop}
+      >
+        <span className="h-[5px] w-9 rounded-full bg-line" />
+      </div>
+      <div className="mb-4 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2">
+        <button type="button" onClick={onClose} aria-label="Cerrar" className="glass glass-btn"><X aria-hidden="true" size={22} /></button>
+        <h2 className="text-center font-bold">{title}</h2>
+        {submitLabel && (
+          <button form={SHEET_FORM} aria-label={submitLabel} className="grid size-11 place-items-center rounded-full bg-sign text-white">
+            <Tick aria-hidden="true" size={22} strokeWidth={3} />
+          </button>
+        )}
       </div>
       {children}
     </dialog>
   );
 }
 
-// Formulario que bloquea el doble envío y muestra el error junto al botón. onSubmit recibe los campos.
+// Formulario que bloquea el doble envío y muestra el error. onSubmit recibe los campos.
+// Sin submitLabel, lo envía el botón de la cabecera de su Dialog.
 export function Form({ onSubmit, submitLabel, children }) {
-  const [busy, setBusy] = useState(false);
+  const busy = useRef(false);
   const [error, setError] = useState(null);
   async function submit(event) {
     event.preventDefault();
-    setBusy(true);
+    if (busy.current) return;
+    busy.current = true;
     setError(null);
     try {
       await onSubmit(Object.fromEntries(new FormData(event.currentTarget)));
     } catch (e) {
       setError(e.message);
     }
-    setBusy(false);
+    busy.current = false;
   }
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form id={submitLabel ? undefined : SHEET_FORM} onSubmit={submit} className="space-y-4">
       {children}
-      {error && <p role="alert" className="font-bold text-danger">{error}</p>}
-      <button disabled={busy} className="btn-primary w-full">{submitLabel}</button>
+      {error && <p role="alert" className="px-4 font-semibold text-danger">{error}</p>}
+      {submitLabel && <button className="btn-primary w-full">{submitLabel}</button>}
     </form>
   );
 }
 
-// Acción irreversible: el primer toque pregunta y el segundo la ejecuta.
-export function ConfirmButton({ label, question, confirmLabel, onConfirm, className = '' }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) return <button type="button" onClick={() => setAsking(true)} className={`btn w-full text-danger ${className}`}>{label}</button>;
+// Pregunta antes de una acción que no se puede deshacer.
+export function ConfirmDialog({ title, question, confirmLabel, onConfirm, onClose }) {
+  const [error, setError] = useState(null);
   return (
-    <div role="group" aria-label={label} className={className}>
-      <p role="alert" className="mb-2 font-bold">{question}</p>
+    <Dialog title={title} onClose={onClose}>
+      <p className="mb-5 text-center">{question}</p>
+      {error && <p role="alert" className="mb-3 text-center font-semibold text-danger">{error}</p>}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" autoFocus onClick={() => setAsking(false)} className="btn-plain">Cancelar</button>
-        <button type="button" onClick={onConfirm} className="btn bg-danger text-white">{confirmLabel}</button>
+        <button type="button" onClick={onClose} className="btn-plain">Cancelar</button>
+        <button type="button" onClick={() => onConfirm().catch((e) => setError(e.message))} className="btn bg-[#c4001a] text-white">{confirmLabel}</button>
       </div>
-    </div>
-  );
-}
-
-export function Field({ label, children }) {
-  return (
-    <label className="block font-bold">
-      {label}
-      {children}
-    </label>
+    </Dialog>
   );
 }
 
 export function Choice({ legend, name, options, value, onChange }) {
   return (
     <fieldset>
-      <legend className="mb-1 font-bold">{legend}</legend>
-      <div className="grid grid-cols-2 gap-2">
-        {options.map((option) => (
-          <label
-            key={option}
-            className="flex min-h-14 items-center gap-3 rounded-lg border-2 border-line bg-white px-4 text-lg last:odd:col-span-2 font-bold has-checked:border-sign has-checked:bg-sign has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2"
-          >
+      <legend className="sr-only">{legend}</legend>
+      <div className="segments">
+        {Object.entries(options).map(([key, label]) => (
+          <label key={key} className="segment">
             <input
               type="radio"
               name={name}
-              value={option}
+              value={key}
               required
-              checked={value === undefined ? undefined : value === option}
-              onChange={onChange && (() => onChange(option))}
-              className="size-5 shrink-0 accent-white outline-none"
+              checked={value === key}
+              onChange={() => onChange(key)}
+              className="sr-only"
             />
-            {LABELS[option]}
+            {label}
           </label>
         ))}
       </div>
@@ -99,62 +184,73 @@ export function Choice({ legend, name, options, value, onChange }) {
   );
 }
 
-export function Check({ label, ...props }) {
+export function Switch({ label, ...props }) {
   return (
-    <label className="flex min-h-11 items-center gap-3 font-bold">
-      <input type="checkbox" className="size-6 shrink-0 accent-sign" {...props} />
+    <label className="row justify-between">
       {label}
+      <input type="checkbox" role="switch" className="switch" {...props} />
     </label>
   );
 }
 
-export function ModuleSelect({ label, defaultValue = 'all' }) {
+export function ModuleSelect({ defaultValue = 'all' }) {
   return (
-    <Field label={label}>
-      <select name="module_value" defaultValue={defaultValue} className="field">
+    <label className="row">
+      Hace falta en
+      <select name="module_value" defaultValue={defaultValue} className="row-field appearance-none">
         {Object.entries(MODULES).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
       </select>
-    </Field>
+      <ChevronRight aria-hidden="true" size={18} className="text-muted" />
+    </label>
   );
 }
 
-export function ItemFields({ item = {}, categories }) {
+// Nombre, responsable y sección; children son más filas para la misma tarjeta que la sección.
+export function ItemFields({ item = {}, categories, children }) {
+  const [owner, setOwner] = useState(item.owner ?? 'comun');
   return (
     <>
-      <Field label="Qué hay que llevar">
-        <input name="name" required maxLength={200} defaultValue={item.name} autoComplete="off" className="field" />
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Categoría">
-          <input name="category" required maxLength={60} defaultValue={item.category} list="categories" autoComplete="off" className="field" />
+      <input name="name" aria-label="Qué hay que llevar" placeholder="Qué hay que llevar" required maxLength={200} defaultValue={item.name} autoComplete="off" className="field" />
+      <Choice legend="De quién es" name="owner" options={OWNERS} value={owner} onChange={setOwner} />
+      <div className="group-card">
+        <label className="row">
+          Sección
+          <input name="category" required maxLength={60} defaultValue={item.category} placeholder="Elige o escribe" list="categories" autoComplete="off" className="row-field" />
           <datalist id="categories">
             {categories.map((category) => <option key={category} value={category} />)}
           </datalist>
-        </Field>
-        <Field label="De quién es">
-          <select name="owner" defaultValue={item.owner ?? 'comun'} className="field">
-            {Object.entries(OWNERS).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-          </select>
-        </Field>
+        </label>
+        {children}
       </div>
     </>
   );
 }
 
-// El destino, como señal de autopista.
-export function TripSign({ trip, children }) {
+export function NotesField({ trip }) {
   return (
-    <div className="rounded-xl bg-sign p-1.5 text-white">
-      <div className="rounded-lg border-2 border-white px-4 pt-3 pb-2.5">
-        <h1 className="text-4xl leading-tight font-extrabold tracking-tight wrap-anywhere">{trip.destination}</h1>
-        <p className="mt-1 text-lg font-semibold">{formatDates(trip)}</p>
-        <ul className="mt-2 flex flex-wrap gap-1.5">
-          {tripModules(trip).map((module) => (
-            <li key={module} className="rounded bg-white px-2 pt-1 pb-0.5 text-sm font-bold text-sign">{module}</li>
-          ))}
-        </ul>
+    <textarea
+      name="retrospective_notes"
+      aria-label="¿Qué faltó o sobró?"
+      placeholder="¿Qué faltó o sobró?"
+      rows={4}
+      maxLength={5000}
+      defaultValue={trip.retrospective_notes ?? ''}
+      className="field py-3"
+    />
+  );
+}
+
+// El destino, como señal de autopista.
+export function TripSign({ trip, as: Title = 'h1', children }) {
+  return (
+    <div className="rounded-[1.75rem] bg-sign p-1.5 text-white shadow-lg">
+      <div className="rounded-[1.4rem] border-2 border-white px-4 pt-3.5 pb-3">
+        <Title className="title leading-tight">{trip.destination}</Title>
+        <p className="mt-1 font-semibold">{formatDates(trip)}</p>
+        <p className="text-[0.9375rem]">{tripModules(trip).join(', ')}</p>
         {children}
       </div>
     </div>
   );
 }
+

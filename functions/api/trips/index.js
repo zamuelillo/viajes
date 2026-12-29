@@ -1,4 +1,4 @@
-import { HttpError, date, flag, oneOf, readBody, text, tripWithItems } from '../../_shared.js';
+import { SELECTION, readBody, tripValues, tripWithItems } from '../../_shared.js';
 
 // Todos los viajes; el cliente los agrupa por fechas.
 export async function onRequestGet({ env }) {
@@ -14,37 +14,19 @@ export async function onRequestGet({ env }) {
 // Iniciar viaje
 export async function onRequestPost({ request, env }) {
   const body = await readBody(request);
-  const destination = text(body, 'destination');
-  const start = date(body, 'start_date');
-  const end = date(body, 'end_date');
-  if (end < start) throw new HttpError(400, 'La fecha de fin es anterior a la de inicio');
-  const season = oneOf(body, 'season', ['winter', 'summer']);
-  const accommodation = oneOf(body, 'accommodation', ['hotel', 'apartment', 'both']);
-  const transport = oneOf(body, 'transport', ['car', 'plane']);
-  const checkedLuggage = transport === 'plane' ? flag(body, 'checked_luggage') : 0;
-
-  const lodgings = accommodation === 'both' ? ['hotel', 'apartment'] : [accommodation, accommodation];
-  const days = (Date.parse(end) - Date.parse(start)) / 86400000 + 1; // incluye el de salida y el de vuelta
+  const { columns, choice } = tripValues(body);
 
   // batch() es una transacción: o se crea el viaje con toda su lista, o nada.
   const [created] = await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO trips (destination, start_date, end_date, season, accommodation, transport, checked_luggage)
        VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-    ).bind(destination, start, end, season, accommodation, transport, checkedLuggage),
+    ).bind(...columns),
     // last_insert_rowid() cambiaría con cada fila insertada; con AUTOINCREMENT, el último viaje tiene el id mayor.
     env.DB.prepare(
       `INSERT INTO trip_items (trip_id, master_item_id, name, category, owner, is_liquid_over_100ml, wear_on_plane, notes, quantity)
-       SELECT (SELECT max(id) FROM trips),
-              min(id), name, category, owner, is_liquid_over_100ml, wear_on_plane, notes,
-              CASE WHEN qty_every_days IS NULL THEN nullif(qty_extra, 0)
-                   ELSE min((CAST(? AS INTEGER) + qty_every_days - 1) / qty_every_days + qty_extra, coalesce(qty_max, 999))
-              END
-       FROM master_items
-       WHERE is_active = 1 AND module_value IN ('all', ?, ?, ?, ?)
-       GROUP BY name, owner -- lo que coincide en dos módulos (hotel y apartamento) va una sola vez
-       ORDER BY min(id)`,
-    ).bind(days, season, ...lodgings, transport),
+       SELECT (SELECT max(id) FROM trips), * FROM (${SELECTION})`,
+    ).bind(...choice),
   ]);
   return Response.json(await tripWithItems(env.DB, created.results[0]), { status: 201 });
 }

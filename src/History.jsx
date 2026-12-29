@@ -1,23 +1,29 @@
+import { ChevronRight, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from './api.js';
-import { formatDates, groupTrips, tripModules } from './labels.js';
-import { Dialog, Field, Form, ModuleSelect, TripSign } from './ui.jsx';
+import { OWNERS, formatDays, groupTrips } from './labels.js';
+import { AddButton, BackLink, ConfirmDialog, Dialog, Form, Menu, ModuleSelect, NotesField, TopBar, TripSign } from './ui.jsx';
 import { useLoad } from './useLoad.js';
+
+const today = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD en hora local
 
 function TripList({ title, trips }) {
   if (!trips.length) return null;
   return (
     <section className="mt-6">
-      <h2 className="mb-2 text-xl font-extrabold">{title}</h2>
-      <ul className="space-y-2">
+      <h2 className="heading">{title}</h2>
+      <ul className="space-y-3">
         {trips.map((trip) => (
           <li key={trip.id}>
-            <a href={`#${trip.status === 'completed' ? 'historico' : 'viaje'}-${trip.id}`} className="block rounded-lg bg-white px-4 py-3">
-              <span className="block text-xl font-extrabold wrap-anywhere">{trip.destination}</span>
-              <span className="block">{formatDates(trip)}</span>
-              <span className="block text-sm text-muted">{tripModules(trip).join(', ')}. {trip.checked_items} de {trip.total_items} en la maleta.</span>
-              {trip.retrospective_notes && <span className="mt-1 line-clamp-2 block text-sm">{trip.retrospective_notes}</span>}
-              {title === 'Pasados' && trip.status === 'active' && <span className="mt-1 block text-sm font-bold">Sin archivar: ábrelo para anotar qué faltó o sobró</span>}
+            <a href={`#${trip.status === 'completed' ? 'viajes' : 'viaje'}-${trip.id}`} className="block rounded-[1.75rem]">
+              <TripSign trip={trip} as="h3">
+                <p className="mt-2 flex flex-wrap justify-between gap-x-4 text-[0.9375rem] font-semibold tabular-nums">
+                  <span>{trip.checked_items} de {trip.total_items} en la maleta</span>
+                  {title === 'Futuros' && <span>En {formatDays(today(), trip.start_date, 0)}</span>}
+                </p>
+                {trip.retrospective_notes && <p className="mt-1 line-clamp-2 text-[0.9375rem]">{trip.retrospective_notes}</p>}
+                {title === 'Pasados' && trip.status === 'active' && <p className="mt-1 text-[0.9375rem]">Sin archivar: ábrelo para anotar qué faltó o sobró</p>}
+              </TripSign>
             </a>
           </li>
         ))}
@@ -26,19 +32,24 @@ function TripList({ title, trips }) {
   );
 }
 
-export function History() {
+export function Trips({ me }) {
   const { data, error } = useLoad('/trips');
-  // 'sv' da la fecha local en formato AAAA-MM-DD.
-  const groups = groupTrips(data?.trips ?? [], new Date().toLocaleDateString('sv'));
+  const groups = groupTrips(data?.trips ?? [], today());
   return (
     <>
-      <h1 className="mb-4 text-4xl font-extrabold tracking-tight">Histórico</h1>
-      <a href="#nuevo" className="btn-primary flex items-center justify-center">Iniciar viaje</a>
-      {error && <p role="alert" className="mt-4 font-bold text-danger">{error}</p>}
-      {data?.trips.length === 0 && <p className="mt-6 text-lg">Todavía no hay viajes. Puedes preparar varios con antelación.</p>}
+      <TopBar right={me} />
+      <h1 className="title px-1">Viajes</h1>
+      {error && <p role="alert" className="mt-4 px-1 font-semibold text-danger">{error}</p>}
+      {data?.trips.length === 0 && (
+        <>
+          <p className="my-4 px-1">Todavía no hay viajes. Puedes preparar varios con antelación.</p>
+          <a href="#nuevo" className="btn-primary flex items-center justify-center">Iniciar viaje</a>
+        </>
+      )}
       <TripList title="En curso" trips={groups.current} />
       <TripList title="Futuros" trips={groups.future} />
       <TripList title="Pasados" trips={groups.past} />
+      <AddButton label="Iniciar viaje" onClick={() => { location.hash = 'nuevo'; }} />
     </>
   );
 }
@@ -46,55 +57,86 @@ export function History() {
 export function PastTrip({ id, notify }) {
   const { data, error, reload } = useLoad(`/trips/${id}`);
   const [promoting, setPromoting] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const added = data?.items.filter((item) => item.added_manually) ?? [];
   return (
     <>
-      <a href="#historico" className="mb-2 inline-flex min-h-11 items-center font-bold text-sign">Volver al histórico</a>
-      {error && <p role="alert" className="font-bold text-danger">{error}</p>}
+      <TopBar
+        left={<BackLink href="#viajes" label="Volver a Viajes" />}
+        right={data && <Menu actions={[{ label: 'Borrar viaje', icon: Trash2, onClick: () => setDeleting(true), danger: true }]} />}
+      />
+      {error && <p role="alert" className="px-1 font-semibold text-danger">{error}</p>}
       {data && (
         <>
           <TripSign trip={data.trip} />
-          <div className="mt-6">
-            <Form
-              submitLabel="Guardar nota"
-              onSubmit={async (fields) => {
-                await api('PATCH', `/trips/${id}`, fields);
-                notify('Nota guardada');
-              }}
-            >
-              <Field label="¿Qué faltó o sobró?">
-                <textarea name="retrospective_notes" rows={4} maxLength={5000} defaultValue={data.trip.retrospective_notes ?? ''} className="field py-2" />
-              </Field>
-            </Form>
-          </div>
-          <h2 className="mt-8 mb-2 text-xl font-extrabold">Añadido sobre la marcha</h2>
-          {added.length === 0 && <p className="text-muted">En este viaje no añadisteis nada a mano.</p>}
-          <ul className="rounded-lg bg-white">
+          <h2 className="heading mt-6">¿Qué faltó o sobró?</h2>
+          <Form
+            submitLabel="Guardar nota"
+            onSubmit={async (fields) => {
+              await api('PATCH', `/trips/${id}`, fields);
+              notify('Nota guardada');
+            }}
+          >
+            <NotesField trip={data.trip} />
+          </Form>
+          <h2 className="heading mt-6">Añadido sobre la marcha</h2>
+          {added.length === 0 && <p className="px-3 text-muted">En este viaje no añadisteis nada a mano.</p>}
+          <ul className="group-card">
             {added.map((item) => (
-              <li key={item.id} className="border-t border-line px-4 py-3 first:border-t-0">
-                <p className="font-semibold wrap-anywhere">{item.name}</p>
-                {item.master_item_id
-                  ? <p className="text-sm text-muted">Ya está en la plantilla maestra</p>
-                  : <button type="button" className="min-h-11 font-bold text-sign" onClick={() => setPromoting(item)}>Promover a plantilla maestra</button>}
+              <li key={item.id}>
+                <div className="row">
+                  <span className="min-w-0 flex-1 leading-snug wrap-anywhere">{item.name}<span className="block text-sm text-muted">{OWNERS[item.owner]}</span></span>
+                  {item.master_item_id
+                    ? <span className="text-[0.9375rem] text-muted">Ya en la plantilla</span>
+                    : <button type="button" className="min-h-11 rounded-full bg-fill px-4 text-[0.9375rem] font-semibold text-tint" onClick={() => setPromoting(item)}>A la plantilla</button>}
+                </div>
               </li>
             ))}
           </ul>
+          <details className="group-card group mt-6">
+            <summary className="row cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+              <span className="flex-1">Ver la lista del viaje</span>
+              <span className="text-muted tabular-nums">{data.items.length}</span>
+              <ChevronRight aria-hidden="true" size={18} className="text-muted group-open:rotate-90" />
+            </summary>
+            <ul className="border-t border-line">
+              {data.items.map((item) => (
+                <li key={item.id}>
+                  <div className="row">
+                    <span className="min-w-0 flex-1 leading-snug wrap-anywhere">
+                      {item.name}
+                      <span className="block text-sm text-muted">{item.category}{item.is_checked ? '' : '. No se metió'}</span>
+                    </span>
+                    {item.quantity && <span className="text-muted tabular-nums">{item.quantity}</span>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </details>
         </>
       )}
       {promoting && (
-        <Dialog title="Promover a plantilla" onClose={() => setPromoting(null)}>
+        <Dialog title="Pasar a la plantilla" submitLabel="Pasar a la plantilla" onClose={() => setPromoting(null)}>
           <Form
-            submitLabel="Promover a plantilla maestra"
             onSubmit={async (fields) => {
               await api('POST', `/trip-items/${promoting.id}/promote`, fields);
               setPromoting(null);
               reload();
             }}
           >
-            <p className="text-lg font-semibold">{promoting.name}</p>
-            <ModuleSelect label="En qué viajes hace falta" />
+            <p className="px-4 text-xl font-semibold">{promoting.name}</p>
+            <div className="group-card"><ModuleSelect /></div>
           </Form>
         </Dialog>
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title="Borrar viaje"
+          question={`¿Borrar el viaje a ${data.trip.destination}, su lista y su nota? No se puede recuperar.`}
+          confirmLabel="Borrar"
+          onConfirm={() => api('DELETE', `/trips/${id}`).then(() => { location.hash = 'viajes'; })}
+          onClose={() => setDeleting(false)}
+        />
       )}
     </>
   );

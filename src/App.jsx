@@ -1,15 +1,21 @@
+import { CalendarDays, CircleUserRound, ListChecks, Luggage } from 'lucide-react';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { api } from './api.js';
-import { History, PastTrip } from './History.jsx';
+import { PastTrip, Trips } from './History.jsx';
 import { OWNERS } from './labels.js';
 import Master from './Master.jsx';
-import StartTrip from './StartTrip.jsx';
 import Trip from './Trip.jsx';
+import TripForm from './TripForm.jsx';
 import { createTripStore } from './tripStore.js';
+import { BackLink, TopBar } from './ui.jsx';
 
 const store = createTripStore(api);
 const POLL_MS = 10000;
-const TABS = { viaje: 'Viaje', historico: 'Histórico', plantilla: 'Plantilla' };
+const TABS = {
+  viaje: { label: 'Viaje', icon: Luggage },
+  viajes: { label: 'Viajes', icon: CalendarDays },
+  plantilla: { label: 'Plantilla', icon: ListChecks },
+};
 
 const onHash = (listener) => {
   addEventListener('hashchange', listener);
@@ -19,7 +25,7 @@ const onHash = (listener) => {
 function ChooseProfile({ onChoose }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-3 p-5">
-      <h1 className="text-4xl font-extrabold tracking-tight">¿Quién hace la maleta?</h1>
+      <h1 className="title">¿Quién hace la maleta?</h1>
       <p className="mb-4 text-muted">Se verá quién ha metido cada cosa. Puedes cambiarlo cuando quieras.</p>
       <button type="button" className="btn min-h-20 bg-papa text-2xl text-white" onClick={() => onChoose('papa')}>Soy Papá</button>
       <button type="button" className="btn min-h-20 bg-mama text-2xl text-white" onClick={() => onChoose('mama')}>Soy Mamá</button>
@@ -27,19 +33,31 @@ function ChooseProfile({ onChoose }) {
   );
 }
 
-function OpenTrip({ data, id, profile, notify }) {
-  if (data.trip?.status === 'completed') return <PastTrip id={data.trip.id} notify={notify} />;
-  if (data.trip) return <Trip key={data.trip.id} data={data} store={store} profile={profile} notify={notify} />;
-  if (!id) return <StartTrip />;
-  return <p className="text-lg">Este viaje ya no existe. <a href="#historico" className="font-bold text-sign">Ver los demás viajes</a></p>;
+function StartTrip() {
+  return (
+    <>
+      <h1 className="title mb-1 px-1">Iniciar viaje</h1>
+      <p className="mb-5 px-1 text-muted">La lista se prepara sola según los días, el alojamiento y cómo vais.</p>
+      <TripForm
+        submitLabel="Generar lista"
+        onSubmit={async (values) => {
+          const { trip } = await api('POST', '/trips', values);
+          location.replace(`#viaje-${trip.id}`);
+        }}
+      />
+    </>
+  );
 }
 
 export default function App() {
   const [profile, setProfile] = useState(() => localStorage.getItem('profile'));
   const [toast, setToast] = useState(null);
   const { data, offline } = useSyncExternalStore(store.subscribe, store.getState);
-  const [tab, id] = useSyncExternalStore(onHash, () => location.hash).slice(1).split('-');
-  const current = tab in TABS || tab === 'nuevo' ? tab : 'viaje';
+  // #pantalla-id/responsable/sección
+  const hash = useSyncExternalStore(onHash, () => location.hash);
+  const [route, owner, category] = hash.slice(1).split('/').map(decodeURIComponent);
+  const [screen, id] = route.split('-');
+  const current = screen in TABS || screen === 'nuevo' ? screen : 'viaje';
   const tripId = current === 'viaje' ? id : undefined;
 
   useEffect(() => {
@@ -54,8 +72,8 @@ export default function App() {
   }, [tripId]);
 
   useEffect(() => {
-    scrollTo(0, 0);
-  }, [tab, id]);
+    scrollTo(0, history.state?.y ?? 0);
+  }, [hash]);
 
   const notify = useCallback((message) => setToast({ message }), []);
   useEffect(() => {
@@ -70,52 +88,70 @@ export default function App() {
   };
   if (profile !== 'papa' && profile !== 'mama') return <ChooseProfile onChoose={chooseProfile} />;
 
+  const me = (
+    <button
+      type="button"
+      className="glass glass-btn px-4"
+      aria-label={`Soy ${OWNERS[profile]}. Cambiar de perfil`}
+      onClick={() => chooseProfile(profile === 'papa' ? 'mama' : 'papa')}
+    >
+      <CircleUserRound aria-hidden="true" size={21} />
+      {OWNERS[profile]}
+    </button>
+  );
+  const status = toast?.message ?? (offline && 'Sin conexión: puede haber cambios que no ves.');
+
+  let view;
+  if (current === 'nuevo') view = <><TopBar left={<BackLink href="#viajes" label="Volver a Viajes" />} /><StartTrip /></>;
+  else if (current === 'viajes') view = id ? <PastTrip key={id} id={id} notify={notify} /> : <Trips me={me} />;
+  else if (current === 'plantilla') view = <Master me={me} />;
+  else if (!data) view = <><TopBar left={me} /><p className="px-1 text-muted">{offline ? 'No se ha podido cargar el viaje. Se reintenta solo cada 10 segundos.' : 'Cargando el viaje…'}</p></>;
+  else if (data.trip?.status === 'completed') view = <PastTrip id={data.trip.id} notify={notify} />;
+  else if (data.trip) {
+    view = (
+      <Trip
+        key={data.trip.id}
+        data={data}
+        store={store}
+        profile={profile}
+        notify={notify}
+        me={me}
+        route={`#${route || 'viaje'}`}
+        section={category === undefined ? null : { owner, category }}
+      />
+    );
+  } else if (!id) view = <><TopBar left={me} /><StartTrip /></>;
+  else view = <><TopBar left={me} /><p className="px-1">Este viaje ya no existe. <a href="#viajes" className="font-semibold text-tint">Ver los demás viajes</a></p></>;
+
   return (
     <>
-      <main className="mx-auto max-w-xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-40">
-        <div className="mb-1 flex min-h-11 items-center justify-between gap-3">
-          <p role="status" className="text-sm font-bold text-danger">{offline && 'Sin conexión: puede haber cambios que no ves.'}</p>
-          <button
-            type="button"
-            className="min-h-11 shrink-0 font-bold text-sign"
-            aria-label={`Soy ${OWNERS[profile]}. Cambiar de perfil`}
-            onClick={() => chooseProfile(profile === 'papa' ? 'mama' : 'papa')}
-          >
-            Soy {OWNERS[profile]}
-          </button>
-        </div>
-        {current === 'viaje' && (
-          data
-            ? <OpenTrip data={data} id={tripId} profile={profile} notify={notify} />
-            : <p className="text-lg text-muted">{offline ? 'No se ha podido cargar el viaje. Se reintenta solo cada 10 segundos.' : 'Cargando el viaje…'}</p>
-        )}
-        {current === 'nuevo' && <StartTrip />}
-        {current === 'historico' && (id ? <PastTrip key={id} id={id} notify={notify} /> : <History />)}
-        {current === 'plantilla' && <Master />}
-      </main>
+      <main className="mx-auto max-w-[34rem] px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-36">{view}</main>
 
       <p
         role="status"
-        className={toast ? 'pointer-events-none fixed inset-x-4 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] mx-auto max-w-lg rounded-lg bg-ink px-4 py-3 font-semibold text-white' : 'sr-only'}
+        className={status ? 'glass pointer-events-none fixed inset-x-4 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.75rem)] z-20 mx-auto max-w-lg rounded-3xl px-5 py-3 text-center font-semibold' : 'sr-only'}
       >
-        {toast?.message}
+        {status}
       </p>
 
-      <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 border-t-2 border-line bg-white pb-[env(safe-area-inset-bottom)]">
-        <ul className="mx-auto grid max-w-xl grid-cols-3">
-          {Object.entries(TABS).map(([key, label]) => (
-            <li key={key}>
-              <a
-                href={`#${key}`}
-                aria-current={current === key ? 'page' : undefined}
-                className="flex min-h-15 items-center justify-center border-t-4 border-transparent font-bold text-muted aria-[current=page]:border-sign aria-[current=page]:text-sign"
-              >
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {current !== 'nuevo' && (
+        <nav aria-label="Pantallas" className="pointer-events-none fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-lg pr-18">
+          <ul className="glass pointer-events-auto grid h-16 grid-cols-3 rounded-full p-1">
+            {Object.entries(TABS).map(([key, { label, icon: Icon }]) => (
+              <li key={key}>
+                <a
+                  href={`#${key}`}
+                  aria-current={current === key ? 'page' : undefined}
+                  className="flex h-full flex-col items-center justify-center rounded-full text-xs font-semibold aria-[current=page]:bg-tint/15 aria-[current=page]:text-tint"
+                >
+                  <Icon aria-hidden="true" size={23} />
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </>
   );
 }
