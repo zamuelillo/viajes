@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS master_items (
     is_active INTEGER NOT NULL DEFAULT 1
 );
 
--- 2. Viajes: el activo y el histórico.
+-- 2. Viajes. 'active' = sin archivar; si es futuro o está en curso lo dicen las fechas.
 CREATE TABLE IF NOT EXISTS trips (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     destination TEXT NOT NULL,
@@ -34,8 +34,8 @@ CREATE TABLE IF NOT EXISTS trips (
     CHECK (end_date >= start_date)
 );
 
--- Un solo viaje activo, aunque Papá y Mamá pulsen "Iniciar viaje" a la vez.
-CREATE UNIQUE INDEX IF NOT EXISTS idx_trips_single_active ON trips (status) WHERE status = 'active';
+-- Las primeras BD solo admitían un viaje activo; ahora se pueden planear varios.
+DROP INDEX IF EXISTS idx_trips_single_active;
 
 -- 3. Checklist de cada viaje: copia de master_items, para que editar la plantilla no altere viajes ya creados.
 CREATE TABLE IF NOT EXISTS trip_items (

@@ -1,28 +1,44 @@
 import { useState } from 'react';
 import { api } from './api.js';
-import { formatDates, tripModules } from './labels.js';
+import { formatDates, groupTrips, tripModules } from './labels.js';
 import { Dialog, Field, Form, ModuleSelect, TripSign } from './ui.jsx';
 import { useLoad } from './useLoad.js';
 
-export function History() {
-  const { data, error } = useLoad('/trips');
+function TripList({ title, trips }) {
+  if (!trips.length) return null;
   return (
-    <>
-      <h1 className="mb-6 text-4xl font-extrabold tracking-tight">Histórico</h1>
-      {error && <p role="alert" className="font-bold text-danger">{error}</p>}
-      {data?.trips.length === 0 && <p className="text-lg">Aquí aparecerán los viajes que archivéis, con lo que faltó o sobró.</p>}
+    <section className="mt-6">
+      <h2 className="mb-2 text-xl font-extrabold">{title}</h2>
       <ul className="space-y-2">
-        {data?.trips.map((trip) => (
+        {trips.map((trip) => (
           <li key={trip.id}>
-            <a href={`#historico-${trip.id}`} className="block rounded-lg bg-white px-4 py-3">
+            <a href={`#${trip.status === 'completed' ? 'historico' : 'viaje'}-${trip.id}`} className="block rounded-lg bg-white px-4 py-3">
               <span className="block text-xl font-extrabold wrap-anywhere">{trip.destination}</span>
               <span className="block">{formatDates(trip)}</span>
               <span className="block text-sm text-muted">{tripModules(trip).join(', ')}. {trip.checked_items} de {trip.total_items} en la maleta.</span>
               {trip.retrospective_notes && <span className="mt-1 line-clamp-2 block text-sm">{trip.retrospective_notes}</span>}
+              {title === 'Pasados' && trip.status === 'active' && <span className="mt-1 block text-sm font-bold">Sin archivar: ábrelo para anotar qué faltó o sobró</span>}
             </a>
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+export function History() {
+  const { data, error } = useLoad('/trips');
+  // 'sv' da la fecha local en formato AAAA-MM-DD.
+  const groups = groupTrips(data?.trips ?? [], new Date().toLocaleDateString('sv'));
+  return (
+    <>
+      <h1 className="mb-4 text-4xl font-extrabold tracking-tight">Histórico</h1>
+      <a href="#nuevo" className="btn-primary flex items-center justify-center">Iniciar viaje</a>
+      {error && <p role="alert" className="mt-4 font-bold text-danger">{error}</p>}
+      {data?.trips.length === 0 && <p className="mt-6 text-lg">Todavía no hay viajes. Puedes preparar varios con antelación.</p>}
+      <TripList title="En curso" trips={groups.current} />
+      <TripList title="Futuros" trips={groups.future} />
+      <TripList title="Pasados" trips={groups.past} />
     </>
   );
 }

@@ -61,3 +61,13 @@ test('si falla el guardado, vuelve al estado del servidor aunque no haya red', a
   assert.equal(checked(), 0);
   assert.equal(store.getState().offline, true);
 });
+
+test('al cambiar de viaje se descarta la respuesta del anterior', async () => {
+  const { calls, store, checked } = await loaded();
+  store.refresh();
+  store.open(2);
+  calls[2].resolve(trip(1));
+  calls[1].resolve(trip(0));
+  await tick();
+  assert.equal(checked(), 1);
+});

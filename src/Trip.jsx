@@ -80,10 +80,11 @@ function AddItem({ trip, store, categories, defaults, onClose }) {
 
 function RestartTrip({ trip, store, onArchive, onClose }) {
   const [error, setError] = useState(null);
-  const run = async (method, path) => {
+  const run = async (method, path, next) => {
     try {
       await store.mutate(method, path);
       onClose();
+      if (next) location.hash = next;
     } catch (e) {
       setError(e.message);
     }
@@ -96,7 +97,7 @@ function RestartTrip({ trip, store, onArchive, onClose }) {
           <p className="mt-1 text-sm text-muted">La lista y el destino se quedan como están.</p>
         </div>
         <div>
-          <button type="button" className="btn-plain w-full" onClick={onArchive}>Archivar y empezar otro</button>
+          <button type="button" className="btn-plain w-full" onClick={onArchive}>Archivar viaje</button>
           <p className="mt-1 text-sm text-muted">Este viaje pasa al histórico.</p>
         </div>
         <div>
@@ -104,7 +105,7 @@ function RestartTrip({ trip, store, onArchive, onClose }) {
             label="Borrar viaje"
             question={`¿Borrar el viaje a ${trip.destination} y su lista? No se puede recuperar.`}
             confirmLabel="Sí, borrar"
-            onConfirm={() => run('DELETE', `/trips/${trip.id}`)}
+            onConfirm={() => run('DELETE', `/trips/${trip.id}`, 'historico')}
           />
           <p className="mt-1 text-sm text-muted">No queda en el histórico.</p>
         </div>
@@ -121,7 +122,7 @@ function ArchiveTrip({ trip, store, onClose }) {
         submitLabel="Archivar viaje"
         onSubmit={async (fields) => {
           await store.mutate('PATCH', `/trips/${trip.id}`, { ...fields, status: 'completed' });
-          onClose();
+          location.hash = 'historico';
         }}
       >
         <Field label="¿Qué faltó o sobró?">

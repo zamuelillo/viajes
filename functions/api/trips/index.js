@@ -1,11 +1,10 @@
 import { HttpError, date, flag, oneOf, readBody, text, tripWithItems } from '../../_shared.js';
 
-// Histórico
+// Todos los viajes; el cliente los agrupa por fechas.
 export async function onRequestGet({ env }) {
   const { results } = await env.DB.prepare(
     `SELECT trips.*, count(trip_items.id) AS total_items, coalesce(sum(trip_items.is_checked), 0) AS checked_items
      FROM trips LEFT JOIN trip_items ON trip_items.trip_id = trips.id
-     WHERE trips.status = 'completed'
      GROUP BY trips.id
      ORDER BY trips.start_date DESC, trips.id DESC`,
   ).all();
@@ -33,10 +32,10 @@ export async function onRequestPost({ request, env }) {
       `INSERT INTO trips (destination, start_date, end_date, season, accommodation, transport, checked_luggage)
        VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
     ).bind(destination, start, end, season, accommodation, transport, checkedLuggage),
-    // last_insert_rowid() cambiaría con cada fila insertada; el viaje activo es único.
+    // last_insert_rowid() cambiaría con cada fila insertada; con AUTOINCREMENT, el último viaje tiene el id mayor.
     env.DB.prepare(
       `INSERT INTO trip_items (trip_id, master_item_id, name, category, owner, is_liquid_over_100ml, wear_on_plane, notes, quantity)
-       SELECT (SELECT id FROM trips WHERE status = 'active'),
+       SELECT (SELECT max(id) FROM trips),
               min(id), name, category, owner, is_liquid_over_100ml, wear_on_plane, notes,
               CASE WHEN qty_every_days IS NULL THEN nullif(qty_extra, 0)
                    ELSE min((CAST(? AS INTEGER) + qty_every_days - 1) / qty_every_days + qty_extra, coalesce(qty_max, 999))
@@ -46,9 +45,6 @@ export async function onRequestPost({ request, env }) {
        GROUP BY name, owner -- lo que coincide en dos módulos (hotel y apartamento) va una sola vez
        ORDER BY min(id)`,
     ).bind(days, season, ...lodgings, transport),
-  ]).catch((error) => {
-    if (error.message.includes('UNIQUE constraint failed')) throw new HttpError(409, 'Ya hay un viaje activo');
-    throw error;
-  });
+  ]);
   return Response.json(await tripWithItems(env.DB, created.results[0]), { status: 201 });
 }

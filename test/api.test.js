@@ -63,9 +63,10 @@ after(async () => {
 test('ciclo completo de un viaje', async () => {
   assert.equal((await api('GET', '/trips/active')).trip, null);
 
-  // Dos "Iniciar viaje" a la vez: solo uno gana
+  // Dos viajes creados a la vez: cada uno con su lista
   const both = await Promise.all([api('POST', '/trips', trip), api('POST', '/trips', trip)]);
-  assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
+  for (const created of both) assert.ok(created.items.length && created.items.every((i) => i.trip_id === created.trip.id));
+  await api('DELETE', `/trips/${both[1].trip.id}`);
 
   const active = await api('GET', '/trips/active');
   const id = active.trip.id;
@@ -113,6 +114,18 @@ test('ciclo completo de un viaje', async () => {
 
   assert.equal((await api('DELETE', `/trips/${id}`)).status, 204);
   assert.equal((await api('GET', `/trips/${id}`)).status, 404);
+});
+
+test('sin elegir viaje se abre el que está en curso o el más próximo', async () => {
+  const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+  const ids = {};
+  for (const [name, start, end] of [['lejano', 40, 45], ['pasado', -9, -5], ['próximo', 10, 12], ['en curso', -1, 1]]) {
+    ids[name] = (await api('POST', '/trips', { ...trip, destination: name, start_date: day(start), end_date: day(end) })).trip.id;
+  }
+  for (const name of ['en curso', 'próximo', 'lejano', 'pasado']) {
+    assert.equal((await api('GET', '/trips/active')).trip.destination, name);
+    await api('DELETE', `/trips/${ids[name]}`);
+  }
 });
 
 test('sin avisos de avión si se factura o se va en coche', async () => {

@@ -14,10 +14,23 @@ export const LABELS = { ...MODULES, both: 'Hotel y apartamento' };
 
 const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-export function formatDates(trip) {
-  const [start, end] = [new Date(trip.start_date), new Date(trip.end_date)];
-  const days = (end - start) / 86400000 + 1;
-  return `${dateFormat.formatRange(start, end)} (${days} ${days === 1 ? 'día' : 'días'})`;
+// Incluye el día de salida y el de vuelta.
+export function formatDays(start, end) {
+  const days = (new Date(end) - new Date(start)) / 86400000 + 1;
+  return `${days} ${days === 1 ? 'día' : 'días'}`;
+}
+
+export const formatDates = ({ start_date: start, end_date: end }) =>
+  `${dateFormat.formatRange(new Date(start), new Date(end))} (${formatDays(start, end)})`;
+
+export function groupTrips(trips, today) {
+  const groups = { current: [], future: [], past: [] };
+  for (const trip of trips) {
+    if (trip.status === 'completed' || trip.end_date < today) groups.past.push(trip);
+    else groups[trip.start_date > today ? 'future' : 'current'].push(trip);
+  }
+  groups.future.reverse(); // la API los da del más lejano al más próximo
+  return groups;
 }
 
 export function formatQuantity({ qty_every_days: every, qty_extra: extra, qty_max: max }) {

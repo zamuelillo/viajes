@@ -27,23 +27,31 @@ function ChooseProfile({ onChoose }) {
   );
 }
 
+function OpenTrip({ data, id, profile, notify }) {
+  if (data.trip?.status === 'completed') return <PastTrip id={data.trip.id} notify={notify} />;
+  if (data.trip) return <Trip key={data.trip.id} data={data} store={store} profile={profile} notify={notify} />;
+  if (!id) return <StartTrip />;
+  return <p className="text-lg">Este viaje ya no existe. <a href="#historico" className="font-bold text-sign">Ver los demás viajes</a></p>;
+}
+
 export default function App() {
   const [profile, setProfile] = useState(() => localStorage.getItem('profile'));
   const [toast, setToast] = useState(null);
   const { data, offline } = useSyncExternalStore(store.subscribe, store.getState);
   const [tab, id] = useSyncExternalStore(onHash, () => location.hash).slice(1).split('-');
-  const current = tab in TABS ? tab : 'viaje';
+  const current = tab in TABS || tab === 'nuevo' ? tab : 'viaje';
+  const tripId = current === 'viaje' ? id : undefined;
 
   useEffect(() => {
     const poll = () => document.visibilityState === 'visible' && store.refresh();
-    poll();
+    store.open(tripId);
     const timer = setInterval(poll, POLL_MS);
     document.addEventListener('visibilitychange', poll);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', poll);
     };
-  }, []);
+  }, [tripId]);
 
   useEffect(() => {
     scrollTo(0, 0);
@@ -78,11 +86,10 @@ export default function App() {
         </div>
         {current === 'viaje' && (
           data
-            ? data.trip
-              ? <Trip key={data.trip.id} data={data} store={store} profile={profile} notify={notify} />
-              : <StartTrip store={store} />
+            ? <OpenTrip data={data} id={tripId} profile={profile} notify={notify} />
             : <p className="text-lg text-muted">{offline ? 'No se ha podido cargar el viaje. Se reintenta solo cada 10 segundos.' : 'Cargando el viaje…'}</p>
         )}
+        {current === 'nuevo' && <StartTrip />}
         {current === 'historico' && (id ? <PastTrip key={id} id={id} notify={notify} /> : <History />)}
         {current === 'plantilla' && <Master />}
       </main>

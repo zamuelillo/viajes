@@ -1,7 +1,8 @@
-// Viaje activo con marcado optimista. Un sondeo nunca pisa un cambio local que aún se está guardando.
+// Viaje abierto con marcado optimista. Un sondeo nunca pisa un cambio local que aún se está guardando.
 export function createTripStore(api) {
   let state = { data: null, offline: false };
   let server = null; // última respuesta del servidor, para deshacer si falla un guardado
+  let path = '/trips/active';
   let pending = 0;
   let latest = 0;
   let queue = Promise.resolve();
@@ -15,13 +16,23 @@ export function createTripStore(api) {
   async function refresh() {
     const request = ++latest;
     try {
-      const data = await api('GET', '/trips/active');
+      const data = await api('GET', path);
       if (request !== latest || pending) return;
       server = data;
       set({ data, offline: false });
-    } catch {
-      if (request === latest) set({ offline: true });
+    } catch (error) {
+      if (request !== latest) return;
+      // 404: el otro móvil ha borrado este viaje.
+      set(error.status === 404 ? { data: { trip: null, items: [] }, offline: false } : { offline: true });
     }
+  }
+
+  // Sin id, el viaje en curso o el más próximo.
+  function open(id) {
+    path = `/trips/${id ?? 'active'}`;
+    server = null;
+    set({ data: null });
+    return refresh();
   }
 
   // En cola: dos toques seguidos en el mismo ítem llegan al servidor en orden.
@@ -47,6 +58,7 @@ export function createTripStore(api) {
 
   return {
     refresh,
+    open,
     mutate,
     toggle,
     getState: () => state,

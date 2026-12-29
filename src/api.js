@@ -13,6 +13,8 @@ export async function api(method, path, body) {
   }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
-  if (!res.ok || !data) throw new Error(data?.error ?? 'El servidor no responde bien. Recarga la página.');
+  if (!res.ok || !data) {
+    throw Object.assign(new Error(data?.error ?? 'El servidor no responde bien. Recarga la página.'), { status: res.status });
+  }
   return data;
 }
