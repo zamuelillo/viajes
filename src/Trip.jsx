@@ -1,23 +1,15 @@
 import {
-  Archive, Baby, Backpack, BedDouble, Building2, CalendarDays, Car, Check, Droplets, Eye, EyeOff, FileText, Image, Minus,
+  Archive, ArrowLeftRight, Baby, Backpack, BedDouble, Building2, CalendarDays, Car, Check, Droplets, Eye, EyeOff, FileText, Image, Luggage, Minus,
   Moon, Package, Pill, Plane, Plug, Plus, RotateCcw, Shirt, SprayCan, Trash2, Utensils,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { OWNERS, countdown, sectionName, today, tripSections } from './labels.js';
+import { BAGS, OWNERS, countdown, sectionName, today, tone, tripSections } from './labels.js';
 import Itinerary from './Itinerary.jsx';
 import { Backdrop, PhotoCredit, PhotoPicker, TripHeader, photoUrl } from './Photo.jsx';
 import { photoForm } from './photos.js';
 import { Countdown, HomeDialog, Route } from './Route.jsx';
 import TripForm from './TripForm.jsx';
 import { AddButton, BackLink, Choice, ConfirmDialog, Dialog, Fold, Form, ItemFields, Menu, ModuleSelect, NotesField, Switch, TopBar } from './ui.jsx';
-
-const OWNER_TEXT = {
-  comun: 'text-comun dark:text-[#7db4ff]',
-  papa: 'text-papa dark:text-[#3cc2ae]',
-  mama: 'text-mama dark:text-[#b794f0]',
-  nina: 'text-nina',
-};
-const OWNER_TILE = { comun: 'bg-comun text-white', papa: 'bg-papa text-white', mama: 'bg-mama text-white', nina: 'bg-nina text-black' };
 
 // Las categorías son texto libre: icono por palabra, y una caja para las demás.
 const ICONS = [
@@ -42,23 +34,25 @@ function Suitcase({ value }) {
 }
 
 function Ring({ value, owner }) {
-  if (value === 1) return <span className={`grid size-7 place-items-center rounded-full ${OWNER_TILE[owner]}`}><Check aria-hidden="true" size={17} strokeWidth={3} /></span>;
+  if (value === 1) return <span style={tone(owner)} className="tone-tile grid size-7 place-items-center rounded-full"><Check aria-hidden="true" size={17} strokeWidth={3} /></span>;
   return (
-    <svg aria-hidden="true" viewBox="0 0 30 30" className={`size-7 ${OWNER_TEXT[owner]}`} fill="none" stroke="currentColor" strokeWidth="4">
+    <svg aria-hidden="true" viewBox="0 0 30 30" style={tone(owner)} className="tone-text size-7" fill="none" stroke="currentColor" strokeWidth="4">
       <circle cx="15" cy="15" r="12.5" opacity="0.2" />
       {value > 0 && <circle cx="15" cy="15" r="12.5" pathLength="100" strokeDasharray={`${value * 100} 100`} strokeLinecap="round" transform="rotate(-90 15 15)" />}
     </svg>
   );
 }
 
-function Item({ item, onToggle }) {
+const otherBag = (item) => (item.bag === 'hand' ? 'checked' : 'hand');
+
+function Item({ item, onToggle, onMove }) {
   const done = item.is_checked === 1;
   const detail = done ? item.checked_by && `Lo metió ${OWNERS[item.checked_by]}` : item.notes;
   return (
-    <li className="[--inset:3.5rem]">
-      <label className="row">
+    <li className="relative [--inset:3.5rem]">
+      <label className={`row ${item.bag ? 'pr-14' : ''}`}>
         <input type="checkbox" checked={done} onChange={() => onToggle(item)} className="peer sr-only" />
-        <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full ${done ? OWNER_TILE[item.owner] : 'border-[1.5px] border-muted'}`}>
+        <span aria-hidden="true" style={tone(item.owner)} className={`grid size-7 shrink-0 place-items-center rounded-full ${done ? 'tone-tile' : 'border-[1.5px] border-muted'}`}>
           {done && <Check size={17} strokeWidth={3} />}
         </span>
         <span className="min-w-0 flex-1 leading-snug">
@@ -73,6 +67,11 @@ function Item({ item, onToggle }) {
         </span>
         {item.quantity && <span className="text-muted tabular-nums"><span className="sr-only">Cantidad: </span>{item.quantity}</span>}
       </label>
+      {item.bag && (
+        <button type="button" onClick={() => onMove(item)} aria-label={`Pasar ${item.name} a ${BAGS[otherBag(item)].toLowerCase()}`} className="absolute top-1/2 right-1.5 grid size-11 -translate-y-1/2 place-items-center text-tint">
+          <ArrowLeftRight aria-hidden="true" size={19} />
+        </button>
+      )}
     </li>
   );
 }
@@ -88,16 +87,16 @@ function useSettled(items) {
   return (item) => packed.has(item.id);
 }
 
-function Section({ owner, category, items, hideDone, onToggle }) {
+function Section({ owner, category, bag, items, hideDone, onToggle, onMove }) {
   const isPacked = useSettled(items);
   const pending = items.filter((item) => !isPacked(item));
   const packed = items.filter(isPacked);
-  const list = (group) => <ul className="group-card">{group.map((item) => <Item key={item.id} item={item} onToggle={onToggle} />)}</ul>;
+  const list = (group) => <ul className="group-card">{group.map((item) => <Item key={item.id} item={item} onToggle={onToggle} onMove={onMove} />)}</ul>;
   const name = sectionName({ owner, category });
   return (
     <>
       <h1 className="title px-1">{owner === 'comun' ? name : `${name} de ${OWNERS[owner]}`}</h1>
-      <p className="px-1 text-muted tabular-nums">{count(items)} de {items.length} en la maleta</p>
+      <p className="px-1 text-muted tabular-nums">{bag && `${BAGS[bag]}: `}{count(items)} de {items.length} en la maleta</p>
       {pending.length > 0
         ? <Fold id="pendiente" title="Por meter" count={pending.length}>{list(pending)}</Fold>
         : <p className="px-1 font-semibold">{items.length ? 'Todo en la maleta.' : 'En esta sección ya no hay nada.'}</p>}
@@ -106,8 +105,44 @@ function Section({ owner, category, items, hideDone, onToggle }) {
   );
 }
 
+function OwnerSections({ owner, bag, items, route, hideDone }) {
+  const shown = tripSections(items).filter((section) => !(hideDone && count(section.items) === section.items.length));
+  const BagIcon = bag === 'hand' ? Backpack : Luggage;
+  return (
+    <>
+      {bag && (
+        <h3 className="mt-2 mb-1.5 flex items-center gap-2 px-3 text-[0.9375rem] font-semibold text-muted">
+          <BagIcon aria-hidden="true" size={18} />
+          {BAGS[bag]}
+          <span className="ml-auto font-normal tabular-nums">{count(items)} de {items.length}</span>
+        </h3>
+      )}
+      {shown.length === 0 && <p className="px-3 text-muted">Todo en la maleta.</p>}
+      <ul className="group-card">
+        {shown.map((section) => {
+          const Icon = iconFor(section.category);
+          const left = section.items.length - count(section.items);
+          return (
+            <li key={section.category} className="[--inset:3.9rem]">
+              <a
+                href={`${route}/${owner}/${encodeURIComponent(section.category)}${bag ? `/${bag}` : ''}`}
+                onClick={() => history.replaceState({ y: scrollY }, '')}
+                className="row"
+              >
+                <span aria-hidden="true" style={tone(owner)} className="tone-tile grid size-9 shrink-0 place-items-center rounded-xl"><Icon size={20} /></span>
+                <span className={`min-w-0 flex-1 leading-snug wrap-anywhere ${left ? '' : 'text-muted'}`}>{sectionName(section)}</span>
+                <span className="shrink-0 text-[0.9375rem] text-muted tabular-nums">{left ? `${left} por meter` : 'Listo'}</span>
+                <Ring owner={owner} value={1 - left / section.items.length} />
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
 function Packing({ trip, items, route, hideDone }) {
-  const sections = tripSections(items);
   const flying = trip.transport === 'plane';
   const tips = [
     flying && !trip.checked_luggage && 'Sin facturar: líquidos en botes de menos de 100 ml, en una bolsa de 1 L.',
@@ -125,36 +160,18 @@ function Packing({ trip, items, route, hideDone }) {
       )}
       {Object.keys(OWNERS).map((owner) => {
         const own = items.filter((item) => item.owner === owner);
-        const shown = sections.filter((section) => section.owner === owner && !(hideDone && count(section.items) === section.items.length));
         return own.length > 0 && (
           <Fold
             key={owner}
             id={`maleta/${owner}`}
             title={OWNERS[owner]}
             count={`${count(own)} de ${own.length}`}
-            icon={<span className={OWNER_TEXT[owner]}><Suitcase value={count(own) / own.length} /></span>}
+            icon={<span style={tone(owner)} className="tone-text"><Suitcase value={count(own) / own.length} /></span>}
           >
-            {shown.length === 0 && <p className="px-3 text-muted">Todo en la maleta.</p>}
-            <ul className="group-card">
-              {shown.map((section) => {
-                const Icon = iconFor(section.category);
-                const left = section.items.length - count(section.items);
-                return (
-                  <li key={section.category} className="[--inset:3.9rem]">
-                    <a
-                      href={`${route}/${owner}/${encodeURIComponent(section.category)}`}
-                      onClick={() => history.replaceState({ y: scrollY }, '')}
-                      className="row"
-                    >
-                      <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-xl ${OWNER_TILE[owner]}`}><Icon size={20} /></span>
-                      <span className={`min-w-0 flex-1 leading-snug wrap-anywhere ${left ? '' : 'text-muted'}`}>{sectionName(section)}</span>
-                      <span className="shrink-0 text-[0.9375rem] text-muted tabular-nums">{left ? `${left} por meter` : 'Listo'}</span>
-                      <Ring owner={owner} value={1 - left / section.items.length} />
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
+            {/* En avión facturando, cada maleta son dos. */}
+            {[...new Set(own.map((item) => item.bag))].sort().reverse().map((bag) => (
+              <OwnerSections key={bag} owner={owner} bag={bag} items={own.filter((item) => item.bag === bag)} route={route} hideDone={hideDone} />
+            ))}
           </Fold>
         );
       })}
@@ -182,7 +199,8 @@ function Cover({ trip, items, home, onHome, children }) {
   );
 }
 
-function AddItem({ trip, store, categories, defaults, onClose }) {
+function AddItem({ trip, store, categories, defaults, split, onClose }) {
+  const [bag, setBag] = useState(defaults?.bag ?? 'checked');
   const [quantity, setQuantity] = useState(1);
   const [toMaster, setToMaster] = useState(false);
   const step = 'grid h-9 w-11 place-items-center disabled:opacity-40';
@@ -204,6 +222,7 @@ function AddItem({ trip, store, categories, defaults, onClose }) {
             </span>
           </div>
         </ItemFields>
+        {split && <Choice legend="En qué maleta" name="bag" options={BAGS} value={bag} onChange={setBag} />}
         <div className="group-card">
           <Switch label="Guardar en la plantilla" checked={toMaster} onChange={(e) => setToMaster(e.target.checked)} />
           {toMaster && <ModuleSelect />}
@@ -273,10 +292,14 @@ export default function Trip({ data: { trip, items, home, stays }, store, profil
       {section
         ? (
           <Section
-            key={`${section.owner}/${section.category}`}
+            key={`${section.owner}/${section.category}/${section.bag}`}
             {...section}
-            items={items.filter((item) => item.owner === section.owner && item.category === section.category)}
+            items={items.filter((item) => item.owner === section.owner && item.category === section.category && (!section.bag || !item.bag || item.bag === section.bag))}
             hideDone={hideDone}
+            onMove={(item) => store.mutate('PATCH', `/trip-items/${item.id}`, { bag: otherBag(item) }).then(
+              () => notify(`${item.name}: ahora en ${BAGS[otherBag(item)].toLowerCase()}`),
+              (e) => notify(e.message),
+            )}
             onToggle={(item) => store.toggle(item.id, !item.is_checked, profile).catch((e) => notify(e.message))}
           />
         )
@@ -292,7 +315,7 @@ export default function Trip({ data: { trip, items, home, stays }, store, profil
       {!planning && <AddButton label="Añadir a este viaje" onClick={() => setDialog('add')} />}
 
       {dialog === 'add' && (
-        <AddItem trip={trip} store={store} categories={[...new Set(items.map((item) => item.category))]} defaults={section ?? undefined} onClose={close} />
+        <AddItem trip={trip} store={store} categories={[...new Set(items.map((item) => item.category))]} defaults={section ?? undefined} split={items.some((item) => item.bag)} onClose={close} />
       )}
       {dialog === 'edit' && <EditTrip trip={trip} store={store} onClose={close} />}
       {dialog === 'home' && <HomeDialog home={home} onSave={(value) => store.mutate('PUT', '/home', value)} onClose={close} />}

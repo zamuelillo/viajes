@@ -172,8 +172,68 @@ test('alojamientos del itinerario', async () => {
   assert.equal((await api('PUT', path, stay)).status, 404);
 });
 
-test('nombres propios', async () => {
-  assert.deepEqual((await api('GET', '/names')).names, {});
+test('personas: renombrar, añadir con copia, quitar y recuperar', async () => {
+  const members = async () => (await api('GET', '/members')).members;
+  const master = async () => (await api('GET', '/master-items')).items;
+  assert.deepEqual((await members()).map((m) => m.key), ['comun', 'papa', 'mama', 'nina']);
+  const { trip: { id } } = await api('POST', '/trips', trip);
+  const before = await master();
+
+  assert.equal((await api('PUT', '/members/nina', { name: 'Luz', color: 'pink' })).status, 204);
+  const renamed = await master();
+  assert.equal(renamed.length, before.length);
+  assert.ok(renamed.some((i) => i.category === 'Ropa Luz') && !renamed.some((i) => i.category.includes('Niña')));
+  assert.ok(renamed.some((i) => i.name === 'DNIs / Pasaportes (Papá, Mamá y Luz)'));
+  assert.ok((await api('GET', `/trips/${id}`)).items.some((i) => i.category === 'Ropa Luz'));
+  // De vuelta, "Luz de noche" sigue siendo una luz, y un nombre con caracteres especiales no rompe nada.
+  await api('PUT', '/members/nina', { name: 'A$& (b)', color: 'pink' });
+  await api('PUT', '/members/nina', { name: 'Niña', color: 'yellow' });
+  assert.deepEqual(await master(), before);
+
+  for (const [bad, status] of [[{ name: 'papá', color: 'red' }, 409], [{ name: '', color: 'red' }, 400], [{ name: 'X', color: 'gris' }, 400], [{ name: 'X', color: 'red', copy_from: 'comun' }, 400]]) {
+    assert.equal((await api('POST', '/members', bad)).status, status, JSON.stringify(bad));
+  }
+  assert.equal((await api('PUT', '/members/nadie', { name: 'X', color: 'red' })).status, 404);
+
+  const { key } = await api('POST', '/members', { name: 'Abuela', color: 'red', copy_from: 'mama' });
+  const own = (list) => list.filter((i) => i.owner === key);
+  const copied = own(await master());
+  assert.equal(copied.length, before.filter((i) => i.owner === 'mama').length);
+  assert.ok(copied.some((i) => i.category === 'Ropa Abuela'));
+  assert.equal((await api('PUT', `/master-items/${copied[0].id}`, { ...copied[0], name: 'Bastón' })).item.owner, key);
+  // Un viaje ya creado la incorpora al guardar sus datos, sin repetir nada al volver a guardar.
+  const updated = await api('PUT', `/trips/${id}`, trip);
+  assert.ok(own(updated.items).some((i) => i.name === 'Bastón'));
+  assert.equal((await api('PUT', `/trips/${id}`, trip)).items.length, updated.items.length);
+  assert.equal((await api('POST', `/trips/${id}/items`, { name: 'Gafas', category: 'Extras', owner: key })).item.owner, key);
+
+  assert.equal((await api('DELETE', '/members/papa')).status, 400);
+  assert.equal((await api('DELETE', `/members/${key}`)).status, 204);
+  assert.equal(own(await master()).length, 0);
+  assert.ok(own((await api('GET', `/trips/${id}`)).items).length > 0, 'en el viaje ya hecho se queda');
+  const without = await api('POST', '/trips', trip);
+  assert.equal(own(without.items).length, 0);
+  assert.equal((await api('PUT', '/members/nina', { name: 'abuela', color: 'red' })).status, 409);
+  assert.equal((await api('POST', '/members', { name: 'Abuela', color: 'green' })).key, key);
+  assert.equal(own(await master()).length, copied.length);
+  await api('DELETE', `/members/${key}`);
+  for (const t of [id, without.trip.id]) await api('DELETE', `/trips/${t}`);
+});
+
+test('de mano o facturada, solo en avión facturando', async () => {
+  const { trip: { id }, items } = await api('POST', '/trips', { ...trip, checked_luggage: true });
+  const find = (list, name) => list.find((i) => i.name === name);
+  assert.ok(items.filter((i) => i.category === 'Documentación').every((i) => i.bag === 'hand'));
+  assert.ok(items.filter((i) => i.category === 'Ropa Papá' && !i.wear_on_plane).every((i) => i.bag === 'checked'));
+  assert.ok(items.every((i) => ['hand', 'checked'].includes(i.bag)));
+  assert.ok(items.filter((i) => i.is_liquid_over_100ml).every((i) => i.bag === 'checked' && !i.warn_liquid));
+  const liquid = items.find((i) => i.is_liquid_over_100ml);
+  assert.equal((await api('PATCH', `/trip-items/${liquid.id}`, { bag: 'cabina' })).status, 400);
+  await api('PATCH', `/trip-items/${liquid.id}`, { bag: 'hand' });
+  const moved = await api('PUT', `/trips/${id}`, { ...trip, checked_luggage: true });
+  assert.deepEqual([find(moved.items, liquid.name).bag, find(moved.items, liquid.name).warn_liquid], ['hand', true]);
+  assert.ok((await api('PUT', `/trips/${id}`, trip)).items.every((i) => i.bag === null));
+  await api('DELETE', `/trips/${id}`);
 });
 
 test('casa y posición del destino', async () => {

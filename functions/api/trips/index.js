@@ -1,4 +1,4 @@
-import { SELECTION, readBody, tripValues, tripWithItems } from '../../_shared.js';
+import { ITEM_COLUMNS, SELECTION, readBody, tripValues, tripWithItems } from '../../_shared.js';
 
 // Todos los viajes; el cliente los agrupa por fechas.
 export async function onRequestGet({ env }) {
@@ -26,7 +26,7 @@ export async function onRequestPost({ request, env }) {
     ).bind(...columns),
     // last_insert_rowid() cambiaría con cada fila insertada; con AUTOINCREMENT, el último viaje tiene el id mayor.
     env.DB.prepare(
-      `INSERT INTO trip_items (trip_id, master_item_id, name, category, owner, is_liquid_over_100ml, wear_on_plane, notes, quantity)
+      `INSERT INTO trip_items (trip_id, master_item_id, ${ITEM_COLUMNS}, quantity)
        SELECT (SELECT max(id) FROM trips), * FROM (${SELECTION})`,
     ).bind(...choice),
     ...(place ? [env.DB.prepare('INSERT INTO trip_places (trip_id, lat, lon) SELECT max(id), ?, ? FROM trips').bind(place.lat, place.lon)] : []),

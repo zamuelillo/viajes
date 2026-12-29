@@ -15,7 +15,9 @@ CREATE TABLE IF NOT EXISTS master_items (
     qty_extra INTEGER NOT NULL DEFAULT 0,
     qty_max INTEGER,
     notes TEXT,
-    is_active INTEGER NOT NULL DEFAULT 1
+    is_active INTEGER NOT NULL DEFAULT 1,
+    member TEXT, -- members.key de las personas añadidas después; NULL = la de owner
+    bag TEXT CHECK (bag IN ('hand', 'checked')) -- en avión facturando: de mano o facturada; NULL = según lo que sea
 );
 
 -- 2. Viajes. 'active' = sin archivar; si es futuro o está en curso lo dicen las fechas.
@@ -51,7 +53,9 @@ CREATE TABLE IF NOT EXISTS trip_items (
     notes TEXT,
     is_checked INTEGER NOT NULL DEFAULT 0 CHECK (is_checked IN (0, 1)),
     checked_by TEXT CHECK (checked_by IN ('papa', 'mama')),
-    added_manually INTEGER NOT NULL DEFAULT 0 CHECK (added_manually IN (0, 1))
+    added_manually INTEGER NOT NULL DEFAULT 0 CHECK (added_manually IN (0, 1)),
+    member TEXT, -- members.key de las personas añadidas después; NULL = la de owner
+    bag TEXT CHECK (bag IN ('hand', 'checked')) -- en avión facturando: de mano o facturada; NULL = según lo que sea
 );
 
 CREATE INDEX IF NOT EXISTS idx_trip_items_trip ON trip_items (trip_id);
@@ -97,8 +101,15 @@ CREATE TABLE IF NOT EXISTS stays (
 
 CREATE INDEX IF NOT EXISTS idx_stays_trip ON stays (trip_id);
 
--- 8. Nombre propio con el que se muestra a alguien. Vive aquí y no en el código, que es público.
-CREATE TABLE IF NOT EXISTS owner_names (
-    owner TEXT PRIMARY KEY CHECK (owner IN ('papa', 'mama', 'nina')),
-    name TEXT NOT NULL
+-- 8. Personas de la familia, cada una con su maleta; 'comun' es la de todos. Las claves no cambian aunque cambie el nombre.
+-- Los nombres propios viven aquí y no en el código, que es público.
+CREATE TABLE IF NOT EXISTS members (
+    key TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    color TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 100,
+    is_active INTEGER NOT NULL DEFAULT 1 -- 0 = quitada: su lista se conserva, pero no sale
 );
+
+INSERT OR IGNORE INTO members (key, name, color, position) VALUES
+('comun', 'Común', 'blue', 1), ('papa', 'Papá', 'teal', 2), ('mama', 'Mamá', 'purple', 3), ('nina', 'Niña', 'yellow', 4);

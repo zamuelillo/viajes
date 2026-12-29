@@ -5,7 +5,8 @@ export class HttpError extends Error {
   }
 }
 
-const OWNERS = ['comun', 'papa', 'mama', 'nina'];
+const OWNERS = ['comun', 'papa', 'mama', 'nina']; // las que admite la columna owner; las demás van en member
+const COLORS = ['blue', 'teal', 'purple', 'yellow', 'red', 'green', 'orange', 'pink'];
 const MODULE_TYPES = {
   all: 'base',
   winter: 'season',
@@ -64,16 +65,38 @@ export function date(body, field) {
   return value;
 }
 
-// En el orden de las columnas name, category, owner, is_liquid_over_100ml, wear_on_plane, notes.
-export function itemValues(body) {
+// En el orden de ITEM_COLUMNS.
+export const ITEM_COLUMNS = 'name, category, owner, member, is_liquid_over_100ml, wear_on_plane, notes, bag';
+export async function itemValues(db, body) {
+  const owner = body.owner ?? 'comun';
+  if (!OWNERS.includes(owner)) {
+    const known = typeof owner === 'string' && await db.prepare('SELECT 1 FROM members WHERE key = ?').bind(owner).first();
+    if (!known) throw new HttpError(400, 'Esta persona no existe');
+  }
   return [
     text(body, 'name'),
     text(body, 'category', 60),
-    oneOf({ owner: body.owner ?? 'comun' }, 'owner', OWNERS),
+    ...(OWNERS.includes(owner) ? [owner, null] : ['comun', owner]),
     flag(body, 'is_liquid_over_100ml'),
     flag(body, 'wear_on_plane'),
     optionalText(body, 'notes', 500),
+    bagValue(body),
   ];
+}
+
+export const bagValue = (body) => (body.bag ? oneOf(body, 'bag', ['hand', 'checked']) : null);
+
+// Hacia el cliente, owner es siempre la persona, esté en la columna que esté.
+export const withOwner = ({ member, ...item }) => ({ ...item, owner: member ?? item.owner });
+
+// same: alguien quitado que se llamaba igual. key: a quién se está cambiando.
+export async function memberValues(db, body, key) {
+  const name = text(body, 'name', 30);
+  const color = oneOf(body, 'color', COLORS);
+  const { results: members } = await db.prepare('SELECT key, name, is_active FROM members').all();
+  const same = members.find((m) => m.key !== key && m.name.toLowerCase() === name.toLowerCase());
+  if (same?.is_active) throw new HttpError(409, `Ya hay una maleta que se llama ${same.name}`);
+  return { name, color, same, members };
 }
 
 export function wholeNumber(body, field, min) {
@@ -144,15 +167,17 @@ export function stayValues(body, trip) {
   ];
 }
 
+export const SHOWN_OWNER = 'coalesce(member, owner) NOT IN (SELECT key FROM members WHERE is_active = 0)';
+
 // Ítems de la plantilla que tocan en un viaje, con su cantidad.
 export const SELECTION = `
-  SELECT min(id) AS id, name, category, owner, is_liquid_over_100ml, wear_on_plane, notes,
+  SELECT min(id) AS id, ${ITEM_COLUMNS},
          CASE WHEN qty_every_days IS NULL THEN nullif(qty_extra, 0)
               ELSE min((CAST(? AS INTEGER) + qty_every_days - 1) / qty_every_days + qty_extra, coalesce(qty_max, 999))
          END AS quantity
   FROM master_items
-  WHERE is_active = 1 AND module_value IN ('all', ?, ?, ?, ?)
-  GROUP BY name, owner -- lo que coincide en dos módulos (hotel y apartamento) va una sola vez
+  WHERE is_active = 1 AND module_value IN ('all', ?, ?, ?, ?) AND ${SHOWN_OWNER}
+  GROUP BY name, owner, member -- lo que coincide en dos módulos (hotel y apartamento) va una sola vez
   ORDER BY min(id)`;
 
 export async function requireActiveTrip(db, id) {
@@ -161,6 +186,11 @@ export async function requireActiveTrip(db, id) {
   if (trip.status !== 'active') throw new HttpError(409, 'El viaje ya está archivado');
   return trip;
 }
+
+// Lo que conviene llevar encima en el avión, si nadie ha dicho otra cosa. Las categorías son texto libre.
+const HAND = /\bmano\b|document|electr|botiqu|equipaje/i;
+const usualBag = (item, trip) =>
+  (!item.is_liquid_over_100ml && (HAND.test(item.category) || (item.wear_on_plane && trip.season === 'winter')) ? 'hand' : 'checked');
 
 export async function tripWithItems(db, trip) {
   const { results } = await db
@@ -182,10 +212,15 @@ export async function tripWithItems(db, trip) {
     trip: { ...trip, ...extras },
     home,
     stays,
-    items: results.map((item) => ({
-      ...item,
-      warn_liquid: plane && !trip.checked_luggage && item.is_liquid_over_100ml === 1,
-      warn_wear: plane && trip.season === 'winter' && item.wear_on_plane === 1,
-    })),
+    items: results.map((item) => {
+      // Solo se separa en mano y facturada si se vuela facturando.
+      const bag = plane && trip.checked_luggage ? item.bag ?? usualBag(item, trip) : null;
+      return {
+        ...withOwner(item),
+        bag,
+        warn_liquid: plane && bag !== 'checked' && item.is_liquid_over_100ml === 1,
+        warn_wear: plane && trip.season === 'winter' && item.wear_on_plane === 1,
+      };
+    }),
   };
 }

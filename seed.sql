@@ -20,7 +20,9 @@ CREATE TABLE IF NOT EXISTS master_items (
     qty_extra INTEGER NOT NULL DEFAULT 0,
     qty_max INTEGER,
     notes TEXT,
-    is_active INTEGER NOT NULL DEFAULT 1
+    is_active INTEGER NOT NULL DEFAULT 1,
+    member TEXT, -- members.key de las personas añadidas después; NULL = la de owner
+    bag TEXT CHECK (bag IN ('hand', 'checked')) -- en avión facturando: de mano o facturada; NULL = según lo que sea
 );
 
 -- Ejecutar una sola vez por base de datos: repetirlo duplica los ítems.

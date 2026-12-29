@@ -1,11 +1,40 @@
-export const OWNERS = { comun: 'Común', papa: 'Papá', mama: 'Mamá', nina: 'Niña' };
+// Personas con maleta. Se rellenan con las de la BD (/api/members); OWNERS es { clave: nombre } de todas, también las quitadas.
+export const MEMBERS = [];
+export const OWNERS = {};
 
-// Los nombres propios llegan de la BD (/api/names); se guardan para tenerlos ya al abrir la app.
-export function setNames(names) {
-  Object.assign(OWNERS, names);
-  localStorage.setItem('names', JSON.stringify(names));
+export function setMembers(list) {
+  MEMBERS.splice(0, MEMBERS.length, ...list);
+  for (const key in OWNERS) delete OWNERS[key];
+  for (const { key, name } of list) OWNERS[key] = name;
 }
-Object.assign(OWNERS, JSON.parse(globalThis.localStorage?.getItem('names') ?? '{}'));
+// Las últimas que se vieron, para tenerlas ya al abrir la app.
+setMembers(JSON.parse(globalThis.localStorage?.getItem('members') ?? 'null') ?? [
+  { key: 'comun', name: 'Común', color: 'blue', is_active: 1 },
+  { key: 'papa', name: 'Papá', color: 'teal', is_active: 1 },
+  { key: 'mama', name: 'Mamá', color: 'purple', is_active: 1 },
+  { key: 'nina', name: 'Niña', color: 'yellow', is_active: 1 },
+]);
+
+// Para elegir de quién es algo; quien lo tiene ahora sale aunque se haya quitado.
+export const ownerOptions = (current) =>
+  Object.fromEntries(MEMBERS.filter((m) => m.is_active || m.key === current).map((m) => [m.key, m.name]));
+
+export const COLORS = {
+  blue: { label: 'Azul', value: '#0b4ea2' },
+  teal: { label: 'Turquesa', value: '#0f7c6e' },
+  green: { label: 'Verde', value: '#3a7d22' },
+  yellow: { label: 'Amarillo', value: '#f2b705' },
+  orange: { label: 'Naranja', value: '#b8500a' },
+  red: { label: 'Rojo', value: '#c4362b' },
+  pink: { label: 'Rosa', value: '#c2417f' },
+  purple: { label: 'Morado', value: '#7a4fb5' },
+};
+
+// style para las clases tone-text y tone-tile.
+export const colorTone = (color) => ({ '--tone': COLORS[color].value, '--tone-ink': color === 'yellow' ? '#000' : '#fff' });
+export const tone = (owner) => colorTone(MEMBERS.find((m) => m.key === owner)?.color ?? 'blue');
+
+export const BAGS = { hand: 'De mano', checked: 'Facturada' };
 
 export const MODULES = {
   all: 'Todos los viajes',

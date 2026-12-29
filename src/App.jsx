@@ -2,7 +2,7 @@ import { CalendarDays, ListChecks, Luggage, Settings as Gear } from 'lucide-reac
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { api } from './api.js';
 import { PastTrip, Trips } from './History.jsx';
-import { setNames } from './labels.js';
+import { OWNERS, setMembers, tone } from './labels.js';
 import Master from './Master.jsx';
 import Settings from './Settings.jsx';
 import StartTrip from './StartTrip.jsx';
@@ -30,8 +30,8 @@ function ChooseProfile({ onChoose }) {
       <div className="mb-6"><Brand /></div>
       <h1 className="title">¿Quién hace la maleta?</h1>
       <p className="mb-4 text-muted">Se verá quién ha metido cada cosa. Puedes cambiarlo en Ajustes.</p>
-      <button type="button" className="btn min-h-20 bg-papa text-2xl text-white" onClick={() => onChoose('papa')}>Soy Papá</button>
-      <button type="button" className="btn min-h-20 bg-mama text-2xl text-white" onClick={() => onChoose('mama')}>Soy Mamá</button>
+      <button type="button" className="btn tone-tile min-h-20 text-2xl" style={tone('papa')} onClick={() => onChoose('papa')}>Soy {OWNERS.papa}</button>
+      <button type="button" className="btn tone-tile min-h-20 text-2xl" style={tone('mama')} onClick={() => onChoose('mama')}>Soy {OWNERS.mama}</button>
     </main>
   );
 }
@@ -39,11 +39,11 @@ function ChooseProfile({ onChoose }) {
 export default function App() {
   const [profile, setProfile] = useState(() => localStorage.getItem('profile'));
   const [toast, setToast] = useState(null);
-  const [, setNamed] = useState(null);
+  const [, repaint] = useState(null);
   const { data, offline } = useSyncExternalStore(store.subscribe, store.getState);
-  // #pantalla-id/responsable/sección
+  // #pantalla-id/responsable/sección/mano o facturada
   const hash = useSyncExternalStore(onHash, () => location.hash);
-  const [route, owner, category] = hash.slice(1).split('/').map(decodeURIComponent);
+  const [route, owner, category, bag] = hash.slice(1).split('/').map(decodeURIComponent);
   const [screen, id] = route.split('-');
   const current = screen in TABS || screen === 'nuevo' ? screen : 'viaje';
   const tripId = current === 'viaje' ? id : undefined;
@@ -59,13 +59,24 @@ export default function App() {
     };
   }, [tripId]);
 
-  useEffect(() => {
-    // Sin respuesta, se queda con los que ya había.
-    api('GET', '/names').then(({ names }) => {
-      setNames(names);
-      setNamed(names); // vuelve a pintar con ellos
-    }, () => {});
+  const loadMembers = useCallback(async () => {
+    const { members } = await api('GET', '/members');
+    setMembers(members);
+    localStorage.setItem('members', JSON.stringify(members));
+    repaint(members);
   }, []);
+  // También al volver a la app, por si el otro móvil ha cambiado algo. Sin respuesta, se quedan las que ya había.
+  useEffect(() => {
+    const load = () => document.visibilityState === 'visible' && loadMembers().catch(() => {});
+    load();
+    document.addEventListener('visibilitychange', load);
+    return () => document.removeEventListener('visibilitychange', load);
+  }, [loadMembers]);
+  // El otro móvil acaba de añadir a alguien.
+  const unknown = data?.items.some((item) => !(item.owner in OWNERS));
+  useEffect(() => {
+    if (unknown) loadMembers().catch(() => {});
+  }, [unknown, loadMembers]);
 
   useEffect(() => {
     scrollTo(0, history.state?.y ?? 0);
@@ -90,7 +101,7 @@ export default function App() {
   if (current === 'nuevo') view = <StartTrip left={<BackLink href="#viajes" label="Volver a Viajes" />} notify={notify} />;
   else if (current === 'viajes') view = id ? <PastTrip key={id} id={id} notify={notify} /> : <Trips />;
   else if (current === 'plantilla') view = <Master />;
-  else if (current === 'ajustes') view = <Settings store={store} profile={profile} onProfile={chooseProfile} />;
+  else if (current === 'ajustes') view = <Settings store={store} profile={profile} onProfile={chooseProfile} onMembers={loadMembers} />;
   else if (!data) view = <><TopBar /><p className="px-1 text-muted">{offline ? 'No se ha podido cargar el viaje. Se reintenta solo cada 10 segundos.' : 'Cargando el viaje…'}</p></>;
   else if (data.trip?.status === 'completed') view = <PastTrip id={data.trip.id} notify={notify} />;
   else if (data.trip) {
@@ -102,7 +113,7 @@ export default function App() {
         profile={profile}
         notify={notify}
         route={`#${route || 'viaje'}`}
-        section={category === undefined ? null : { owner, category }}
+        section={category === undefined ? null : { owner, category, bag }}
       />
     );
   } else if (!id) view = <StartTrip notify={notify} />;

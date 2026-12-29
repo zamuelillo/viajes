@@ -16,9 +16,6 @@
   --color-ink: #111;
   --color-muted: #63636b;
   --color-line: #d3d3d8;
-  --color-comun: #0b4ea2;
-  --color-papa: #0f7c6e;
-  --color-mama: #7a4fb5;
   --color-nina: #f2b705;
   --color-danger: #c4001a;
 }
@@ -93,6 +90,18 @@
   }
   .glass-btn {
     @apply pointer-events-auto flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full font-semibold text-tint;
+  }
+
+  /* El color de cada maleta: --tone lo pone tone(). */
+  .tone-tile {
+    background: var(--tone);
+    color: var(--tone-ink);
+  }
+  .tone-text {
+    color: var(--tone);
+  }
+  [data-theme='dark'] .tone-text {
+    color: color-mix(in srgb, var(--tone) 55%, white);
   }
 
   .title {

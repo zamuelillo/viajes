@@ -1,4 +1,4 @@
-import { HttpError, SELECTION, idParam, oneOf, readBody, requireActiveTrip, tripValues, tripWithItems } from '../../../_shared.js';
+import { ITEM_COLUMNS, HttpError, SELECTION, idParam, oneOf, readBody, requireActiveTrip, tripValues, tripWithItems } from '../../../_shared.js';
 
 export async function onRequestGet({ params, env }) {
   const trip = await env.DB.prepare('SELECT * FROM trips WHERE id = ?').bind(idParam(params)).first();
@@ -28,7 +28,7 @@ export async function onRequestPut({ request, params, env }) {
   const { columns, choice, place } = tripValues(await readBody(request));
   const id = idParam(params);
   await requireActiveTrip(env.DB, id);
-  const same = '(i.master_item_id = s.id OR (i.name = s.name AND i.owner = s.owner))';
+  const same = '(i.master_item_id = s.id OR (i.name = s.name AND i.owner = s.owner AND i.member IS s.member))';
   const [updated] = await env.DB.batch([
     env.DB.prepare(
       `UPDATE trips SET destination = ?, start_date = ?, end_date = ?, season = ?, accommodation = ?, transport = ?, checked_luggage = ?
@@ -44,7 +44,7 @@ export async function onRequestPut({ request, params, env }) {
          AND i.trip_id = ? AND i.added_manually = 0 AND i.is_checked = 0`,
     ).bind(...choice, id),
     env.DB.prepare(
-      `INSERT INTO trip_items (master_item_id, name, category, owner, is_liquid_over_100ml, wear_on_plane, notes, quantity, trip_id)
+      `INSERT INTO trip_items (master_item_id, ${ITEM_COLUMNS}, quantity, trip_id)
        SELECT s.*, ? FROM (${SELECTION}) AS s
        WHERE NOT EXISTS (SELECT 1 FROM trip_items AS i WHERE i.trip_id = ? AND ${same})`,
     ).bind(id, ...choice, id),

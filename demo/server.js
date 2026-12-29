@@ -45,6 +45,11 @@ const saved = localStorage.getItem(KEY);
 let sqlite = new SQL.Database(saved ? Uint8Array.from(atob(saved), (c) => c.charCodeAt(0)) : undefined);
 if (!saved) sqlite.exec(schema + seed);
 if (!sqlite.exec("SELECT 1 FROM pragma_table_info('trip_items') WHERE name = 'quantity'").length) sqlite = upgrade(sqlite);
+for (const table of ['master_items', 'trip_items']) {
+  for (const column of ['member', 'bag']) {
+    if (!sqlite.exec(`SELECT 1 FROM pragma_table_info('${table}') WHERE name = '${column}'`).length) sqlite.run(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
+  }
+}
 sqlite.exec(schema); // re-ejecutable: aplica los cambios de esquema a los datos guardados
 const env = { DB: createD1(sqlite) };
 

@@ -1,6 +1,6 @@
 import { Check as Tick, ChevronLeft, ChevronRight, Ellipsis, Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { MODULES, OWNERS, formatDates, tripModules } from './labels.js';
+import { BAGS, MODULES, formatDates, ownerOptions, tripModules } from './labels.js';
 
 // Una sola hoja abierta a la vez: su botón de confirmar envía este formulario.
 const SHEET_FORM = 'sheet-form';
@@ -227,26 +227,34 @@ export function Switch({ label, ...props }) {
   );
 }
 
-export function ModuleSelect({ defaultValue = 'all' }) {
+export function SelectRow({ label, options, ...props }) {
   return (
     <label className="row">
-      Hace falta en
-      <select name="module_value" defaultValue={defaultValue} className="row-field appearance-none">
-        {Object.entries(MODULES).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      {label}
+      <select className="row-field appearance-none" {...props}>
+        {Object.entries(options).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
       </select>
-      <ChevronRight aria-hidden="true" size={18} className="text-muted" />
+      <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-muted" />
     </label>
   );
 }
 
+export const ModuleSelect = ({ defaultValue = 'all' }) => <SelectRow label="Hace falta en" name="module_value" options={MODULES} defaultValue={defaultValue} />;
+
+// Sin elegir, lo decide el servidor según lo que sea (usualBag).
+export const BagSelect = ({ defaultValue }) => <SelectRow label="Si se factura, va" name="bag" options={{ '': 'Automático', ...BAGS }} defaultValue={defaultValue ?? ''} />;
+
 // Nombre, responsable y sección; children son más filas para la misma tarjeta que la sección.
 export function ItemFields({ item = {}, categories, children }) {
   const [owner, setOwner] = useState(item.owner ?? 'comun');
+  const owners = ownerOptions(item.owner);
+  const many = Object.keys(owners).length > 4; // no caben en una fila de botones
   return (
     <>
       <input name="name" aria-label="Qué hay que llevar" placeholder="Qué hay que llevar" required maxLength={200} defaultValue={item.name} autoComplete="off" className="field" />
-      <Choice legend="De quién es" name="owner" options={OWNERS} value={owner} onChange={setOwner} />
+      {!many && <Choice legend="De quién es" name="owner" options={owners} value={owner} onChange={setOwner} />}
       <div className="group-card">
+        {many && <SelectRow label="De quién es" name="owner" options={owners} defaultValue={owner} />}
         <label className="row">
           Sección
           <input name="category" required maxLength={60} defaultValue={item.category} placeholder="Elige o escribe" list="categories" autoComplete="off" className="row-field" />

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from './api.js';
 import { MODULES, OWNERS, formatQuantity } from './labels.js';
 import { plain } from './photos.js';
-import { AddButton, ConfirmDialog, Dialog, Fold, Form, ItemFields, ModuleSelect, Switch } from './ui.jsx';
+import { AddButton, BagSelect, ConfirmDialog, Dialog, Fold, Form, ItemFields, ModuleSelect, Switch } from './ui.jsx';
 import { useLoad } from './useLoad.js';
 
 function NumberRow({ label, ...props }) {
@@ -43,6 +43,7 @@ function EditItem({ item, categories, onSaved, onClose }) {
       >
         <ItemFields item={item} categories={categories}>
           <ModuleSelect defaultValue={item.module_value} />
+          <BagSelect defaultValue={item.bag} />
           <label className="row">
             Nota
             <input name="notes" maxLength={500} defaultValue={item.notes ?? ''} placeholder="Ninguna" autoComplete="off" className="row-field" />

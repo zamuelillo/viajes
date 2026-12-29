@@ -94,6 +94,7 @@ Al crear un viaje, el backend consulta `master_items` y genera `trip_items` sigu
 * **Cabecera:** Destino, fechas, etiquetas de los módulos activos (ej. `Invierno` · `Apartamento` · `Coche`) y barra de progreso global (`24 / 45 ítems`).
 * **Cuenta atrás y ruta:** Días que faltan (*"días para la aventura"*) y una línea de casa al destino con un avión o un coche que avanza, y los kilómetros: en avión en línea recta y en coche por carretera (servidor de rutas de OpenStreetMap).
 * **Casa:** Una para toda la familia (`home`); basta con la ciudad. En el viaje sale como un icono, sin su nombre; se cambia en Ajustes.
+* **De mano y facturada:** En avión facturando, cada maleta se separa en dos. Por defecto van de mano documentos, botiquín, electrónica y lo de las secciones "Mano"; se cambia con un toque en el viaje o, para todos, en la plantilla (`bag`).
 * **Itinerario:** Segunda pestaña del viaje, con la ida, los alojamientos (`stays`), las noches sin cubrir y la vuelta. No influye en la maleta. Si cambian las fechas del viaje, los alojamientos que quedan fuera se marcan, no se borran.
 * **Secciones:** Los ítems se agrupan por responsable (con su maleta, que se llena) y categoría. Al tocar una sección se abre su lista. Las listas se pliegan por su título en todas las pantallas, y cada móvil recuerda cómo las dejó.
 * **Checklist interactivo:** Tocar un ítem lo marca/desmarca al instante (optimistic UI) indicando quién lo marcó. Lo marcado baja a *"En la maleta"*.
@@ -126,9 +127,9 @@ Al pulsar **Iniciar viaje**, solicita:
 * Permite a Papá y Mamá añadir, editar o borrar ítems de los 4 módulos (Base, Invierno/Verano, Hotel/Apartamento, Coche/Avión) para que cada viaje futuro sea más preciso.
 
 ### E. Pantalla: Ajustes
-* Los nombres propios se guardan en `owner_names`, no en el código, que es público.
 * **Aspecto:** `Claro`, `Oscuro` o `Sistema`, solo en ese móvil.
 * **Quién usa este móvil:** Papá o Mamá.
+* **Familia y maletas:** Una maleta por persona (`members`), con nombre y color; se pueden añadir personas, copiando si se quiere la lista de otra, y quitarlas sin perder su lista. Los nombres propios viven en la BD, no en el código, que es público.
 * **Casa:** Ciudad desde la que se cuentan los kilómetros, común a los dos.
 
 ---
