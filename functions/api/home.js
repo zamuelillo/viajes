@@ -1,5 +1,9 @@
 import { place, readBody, text } from '../_shared.js';
 
+export async function onRequestGet({ env }) {
+  return Response.json({ home: await env.DB.prepare('SELECT name, lat, lon FROM home').first() });
+}
+
 export async function onRequestPut({ request, env }) {
   const body = await readBody(request);
   const name = text(body, 'name');

@@ -179,6 +179,7 @@ test('casa y posición del destino', async () => {
   await api('PUT', '/home', { name: 'Madrid', lat: 40.42, lon: -3.7 });
   assert.equal((await api('POST', '/trips', { ...trip, lat: '43', lon: -5 })).status, 400);
 
+  assert.equal((await api('GET', '/home')).home.name, 'Madrid');
   const created = await api('POST', '/trips', { ...trip, lat: 43.36, lon: 0 });
   assert.deepEqual([created.home, created.trip.lat, created.trip.lon], [{ name: 'Madrid', lat: 40.42, lon: -3.7 }, 43.36, 0]);
   const moved = await api('PUT', `/trips/${created.trip.id}`, { ...trip, lat: 36.53, lon: -6.29 });

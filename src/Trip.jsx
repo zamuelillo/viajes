@@ -1,5 +1,5 @@
 import {
-  Archive, Baby, Backpack, BedDouble, Building2, CalendarDays, Car, Check, Droplets, Eye, EyeOff, FileText, House, Image, Minus,
+  Archive, Baby, Backpack, BedDouble, Building2, CalendarDays, Car, Check, Droplets, Eye, EyeOff, FileText, Image, Minus,
   Moon, Package, Pill, Plane, Plug, Plus, RotateCcw, Shirt, SprayCan, Trash2, Utensils,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -269,7 +269,6 @@ export default function Trip({ data: { trip, items, home, stays }, store, profil
               { label: hideDone ? 'Mostrar completados' : 'Ocultar completados', icon: hideDone ? Eye : EyeOff, onClick: toggleHide },
               { label: 'Cambiar fechas o datos', icon: CalendarDays, onClick: () => setDialog('edit') },
               { label: trip.photo_at ? 'Cambiar foto' : 'Poner foto', icon: Image, onClick: () => setDialog('photo') },
-              { label: home ? 'Cambiar casa' : 'Poner casa', icon: House, onClick: () => setDialog('home') },
               { label: 'Desmarcar todo', icon: RotateCcw, onClick: () => setDialog('reset') },
               { label: 'Finalizar y archivar', icon: Archive, onClick: () => setDialog('archive') },
               { label: 'Borrar viaje', icon: Trash2, onClick: () => setDialog('delete'), danger: true },

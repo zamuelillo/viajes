@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/overpass';
 
+/* data-theme lo pone theme.js: claro, oscuro o lo que diga el móvil. */
+@custom-variant dark (&:where([data-theme='dark'] *));
+
 @theme {
   --font-sans: -apple-system, system-ui, sans-serif;
   --font-road: 'Overpass Variable', system-ui, sans-serif;
@@ -21,25 +24,25 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --glass: rgb(255 255 255 / 0.62);
   --glass-edge: rgb(255 255 255 / 0.85);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-tint: #7db4ff;
-    --color-ground: #000;
-    --color-card: #1c1c1e;
-    --color-raised: #636366;
-    --color-fill: #7878805c;
-    --color-ink: #fff;
-    --color-muted: #a1a1a9;
-    --color-line: #38383b;
-    --color-danger: #ff6961;
-    --glass: rgb(44 44 48 / 0.66);
-    --glass-edge: rgb(255 255 255 / 0.22);
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-tint: #7db4ff;
+  --color-ground: #000;
+  --color-card: #1c1c1e;
+  --color-raised: #636366;
+  --color-fill: #7878805c;
+  --color-ink: #fff;
+  --color-muted: #a1a1a9;
+  --color-line: #38383b;
+  --color-danger: #ff6961;
+  --glass: rgb(44 44 48 / 0.66);
+  --glass-edge: rgb(255 255 255 / 0.22);
+
   dialog {
     --color-ground: #1c1c1e;
     --color-card: #2c2c2e;

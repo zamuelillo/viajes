@@ -1,9 +1,10 @@
-import { CalendarDays, CircleUserRound, ListChecks, Luggage } from 'lucide-react';
+import { CalendarDays, CircleUserRound, ListChecks, Luggage, Settings as Gear } from 'lucide-react';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { api } from './api.js';
 import { PastTrip, Trips } from './History.jsx';
 import { OWNERS } from './labels.js';
 import Master from './Master.jsx';
+import Settings from './Settings.jsx';
 import StartTrip from './StartTrip.jsx';
 import Trip from './Trip.jsx';
 import { createTripStore } from './tripStore.js';
@@ -15,6 +16,7 @@ const TABS = {
   viaje: { label: 'Viaje', icon: Luggage },
   viajes: { label: 'Viajes', icon: CalendarDays },
   plantilla: { label: 'Plantilla', icon: ListChecks },
+  ajustes: { label: 'Ajustes', icon: Gear },
 };
 
 const onHash = (listener) => {
@@ -90,6 +92,7 @@ export default function App() {
   if (current === 'nuevo') view = <StartTrip left={<BackLink href="#viajes" label="Volver a Viajes" />} notify={notify} />;
   else if (current === 'viajes') view = id ? <PastTrip key={id} id={id} notify={notify} /> : <Trips me={me} />;
   else if (current === 'plantilla') view = <Master me={me} />;
+  else if (current === 'ajustes') view = <Settings store={store} profile={profile} onProfile={chooseProfile} />;
   else if (!data) view = <><TopBar left={me} /><p className="px-1 text-muted">{offline ? 'No se ha podido cargar el viaje. Se reintenta solo cada 10 segundos.' : 'Cargando el viaje…'}</p></>;
   else if (data.trip?.status === 'completed') view = <PastTrip id={data.trip.id} notify={notify} />;
   else if (data.trip) {
@@ -110,7 +113,7 @@ export default function App() {
 
   // En las pantallas principales, donde arriba queda sitio entre los botones.
   const onTrip = current === 'viaje' && category === undefined && data?.trip?.status === 'active';
-  const named = onTrip || current === 'plantilla' || (current === 'viajes' && !id);
+  const named = onTrip || current === 'plantilla' || current === 'ajustes' || (current === 'viajes' && !id);
 
   return (
     <>
@@ -130,7 +133,7 @@ export default function App() {
 
       {current !== 'nuevo' && (
         <nav aria-label="Pantallas" className="pointer-events-none fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto max-w-lg pr-18">
-          <ul className="glass pointer-events-auto grid h-16 grid-cols-3 rounded-full p-1">
+          <ul className="glass pointer-events-auto grid h-16 grid-cols-4 rounded-full p-1">
             {Object.entries(TABS).map(([key, { label, icon: Icon }]) => (
               <li key={key}>
                 <a
