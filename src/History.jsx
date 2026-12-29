@@ -1,11 +1,11 @@
-import { ChevronRight, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from './api.js';
 import Itinerary from './Itinerary.jsx';
 import { OWNERS, formatDates, formatDays, groupTrips, today } from './labels.js';
 import { PhotoCredit, TripHeader, photoUrl } from './Photo.jsx';
 import { Route } from './Route.jsx';
-import { AddButton, BackLink, ConfirmDialog, Dialog, Form, Menu, ModuleSelect, NotesField, TopBar, TripSign } from './ui.jsx';
+import { AddButton, BackLink, ConfirmDialog, Dialog, Fold, Form, Menu, ModuleSelect, NotesField, TopBar, TripSign } from './ui.jsx';
 import { useLoad } from './useLoad.js';
 
 // Con foto, una postal; sin ella, la señal.
@@ -27,8 +27,7 @@ function TripCard({ trip, children }) {
 function TripList({ title, trips }) {
   if (!trips.length) return null;
   return (
-    <section className="mt-6">
-      <h2 className="heading">{title}</h2>
+    <Fold id={`viajes/${title}`} title={title} count={trips.length}>
       <ul className="space-y-3">
         {trips.map((trip) => (
           <li key={trip.id}>
@@ -45,7 +44,7 @@ function TripList({ title, trips }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Fold>
   );
 }
 
@@ -67,6 +66,24 @@ export function Trips() {
       <TripList title="Pasados" trips={groups.past} />
       <AddButton label="Iniciar viaje" onClick={() => { location.hash = 'nuevo'; }} />
     </>
+  );
+}
+
+function PastItems({ title, items }) {
+  if (!items.length) return null;
+  return (
+    <Fold id={`pasado/${title}`} title={title} count={items.length}>
+      <ul className="group-card">
+        {items.map((item) => (
+          <li key={item.id}>
+            <div className="row">
+              <span className="min-w-0 flex-1 leading-snug wrap-anywhere">{item.name}<span className="block text-sm text-muted">{item.category}</span></span>
+              {item.quantity && <span className="text-muted tabular-nums">{item.quantity}</span>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Fold>
   );
 }
 
@@ -110,26 +127,8 @@ export function PastTrip({ id, notify }) {
               </li>
             ))}
           </ul>
-          <details className="group-card group mt-6">
-            <summary className="row cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <span className="flex-1">Ver la lista del viaje</span>
-              <span className="text-muted tabular-nums">{data.items.length}</span>
-              <ChevronRight aria-hidden="true" size={18} className="text-muted group-open:rotate-90" />
-            </summary>
-            <ul className="border-t border-line">
-              {data.items.map((item) => (
-                <li key={item.id}>
-                  <div className="row">
-                    <span className="min-w-0 flex-1 leading-snug wrap-anywhere">
-                      {item.name}
-                      <span className="block text-sm text-muted">{item.category}{item.is_checked ? '' : '. No se metió'}</span>
-                    </span>
-                    {item.quantity && <span className="text-muted tabular-nums">{item.quantity}</span>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </details>
+          <PastItems title="Lo que llevamos" items={data.items.filter((item) => item.is_checked)} />
+          <PastItems title="Lo que se quedó sin meter" items={data.items.filter((item) => !item.is_checked)} />
           {data.trip.photo_at && <PhotoCredit credit={data.trip.photo_credit} href={data.trip.photo_source} />}
         </>
       )}

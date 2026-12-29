@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from './api.js';
 import { MODULES, OWNERS, formatQuantity } from './labels.js';
 import { plain } from './photos.js';
-import { AddButton, ConfirmDialog, Dialog, Form, ItemFields, ModuleSelect, Switch } from './ui.jsx';
+import { AddButton, ConfirmDialog, Dialog, Fold, Form, ItemFields, ModuleSelect, Switch } from './ui.jsx';
 import { useLoad } from './useLoad.js';
 
 function NumberRow({ label, ...props }) {
@@ -107,8 +107,7 @@ export default function Master() {
       {[...new Set(shown.map((item) => item.category))].map((category) => {
         const group = shown.filter((item) => item.category === category);
         return (
-          <section key={category} className="mt-5">
-            <h2 className="heading">{category}<span className="ml-auto text-[0.9375rem] font-normal text-muted">{group.length}</span></h2>
+          <Fold key={category} id={`plantilla/${category}`} title={category} count={group.length} forceOpen={Boolean(search)}>
             <ul className="group-card">
               {group.map((item) => {
                 const owner = item.owner !== 'comun' && !category.includes(OWNERS[item.owner]) && OWNERS[item.owner];
@@ -126,7 +125,7 @@ export default function Master() {
                 );
               })}
             </ul>
-          </section>
+          </Fold>
         );
       })}
       <AddButton label="Añadir a la plantilla" onClick={() => setEditing({ module_value: module })} />

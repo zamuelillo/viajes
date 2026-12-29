@@ -9,7 +9,7 @@ import { Backdrop, PhotoCredit, PhotoPicker, TripHeader, photoUrl } from './Phot
 import { photoForm } from './photos.js';
 import { Countdown, HomeDialog, Route } from './Route.jsx';
 import TripForm from './TripForm.jsx';
-import { AddButton, BackLink, Choice, ConfirmDialog, Dialog, Form, ItemFields, Menu, ModuleSelect, NotesField, Switch, TopBar } from './ui.jsx';
+import { AddButton, BackLink, Choice, ConfirmDialog, Dialog, Fold, Form, ItemFields, Menu, ModuleSelect, NotesField, Switch, TopBar } from './ui.jsx';
 
 const OWNER_TEXT = {
   comun: 'text-comun dark:text-[#7db4ff]',
@@ -88,7 +88,7 @@ function useSettled(items) {
   return (item) => packed.has(item.id);
 }
 
-function Section({ owner, category, items, hideDone, onToggleHide, onToggle }) {
+function Section({ owner, category, items, hideDone, onToggle }) {
   const isPacked = useSettled(items);
   const pending = items.filter((item) => !isPacked(item));
   const packed = items.filter(isPacked);
@@ -97,17 +97,11 @@ function Section({ owner, category, items, hideDone, onToggleHide, onToggle }) {
   return (
     <>
       <h1 className="title px-1">{owner === 'comun' ? name : `${name} de ${OWNERS[owner]}`}</h1>
-      <p className="mb-4 px-1 text-muted tabular-nums">{count(items)} de {items.length} en la maleta</p>
-      {pending.length > 0 ? list(pending) : <p className="px-1 font-semibold">{items.length ? 'Todo en la maleta.' : 'En esta sección ya no hay nada.'}</p>}
-      {packed.length > 0 && (
-        <section className="mt-6">
-          <div className="flex items-start justify-between">
-            <h2 className="heading">En la maleta</h2>
-            <button type="button" onClick={onToggleHide} aria-expanded={!hideDone} className="-mt-2 min-h-11 px-3 text-tint">{hideDone ? `Mostrar ${packed.length}` : 'Ocultar'}</button>
-          </div>
-          {!hideDone && list(packed)}
-        </section>
-      )}
+      <p className="px-1 text-muted tabular-nums">{count(items)} de {items.length} en la maleta</p>
+      {pending.length > 0
+        ? <Fold id="pendiente" title="Por meter" count={pending.length}>{list(pending)}</Fold>
+        : <p className="px-1 font-semibold">{items.length ? 'Todo en la maleta.' : 'En esta sección ya no hay nada.'}</p>}
+      {packed.length > 0 && !hideDone && <Fold id="metido" title="En la maleta" count={packed.length}>{list(packed)}</Fold>}
     </>
   );
 }
@@ -133,12 +127,13 @@ function Packing({ trip, items, route, hideDone }) {
         const own = items.filter((item) => item.owner === owner);
         const shown = sections.filter((section) => section.owner === owner && !(hideDone && count(section.items) === section.items.length));
         return own.length > 0 && (
-          <section key={owner} className="mt-6">
-            <h2 className="heading">
-              <span className={OWNER_TEXT[owner]}><Suitcase value={count(own) / own.length} /></span>
-              {OWNERS[owner]}
-              <span className="ml-auto text-[0.9375rem] font-normal text-muted tabular-nums">{count(own)} de {own.length}</span>
-            </h2>
+          <Fold
+            key={owner}
+            id={`maleta/${owner}`}
+            title={OWNERS[owner]}
+            count={`${count(own)} de ${own.length}`}
+            icon={<span className={OWNER_TEXT[owner]}><Suitcase value={count(own) / own.length} /></span>}
+          >
             {shown.length === 0 && <p className="px-3 text-muted">Todo en la maleta.</p>}
             <ul className="group-card">
               {shown.map((section) => {
@@ -160,7 +155,7 @@ function Packing({ trip, items, route, hideDone }) {
                 );
               })}
             </ul>
-          </section>
+          </Fold>
         );
       })}
     </>
@@ -256,7 +251,6 @@ export default function Trip({ data: { trip, items, home, stays }, store, profil
   const [tab, setTab] = useState('packing');
   const planning = tab === 'itinerary' && !section;
   const close = () => setDialog(null);
-  const toggleHide = () => setHideDone(!hideDone);
 
   return (
     <>
@@ -266,7 +260,7 @@ export default function Trip({ data: { trip, items, home, stays }, store, profil
         right={(
           <Menu
             actions={[
-              { label: hideDone ? 'Mostrar completados' : 'Ocultar completados', icon: hideDone ? Eye : EyeOff, onClick: toggleHide },
+              { label: hideDone ? 'Mostrar completados' : 'Ocultar completados', icon: hideDone ? Eye : EyeOff, onClick: () => setHideDone(!hideDone) },
               { label: 'Cambiar fechas o datos', icon: CalendarDays, onClick: () => setDialog('edit') },
               { label: trip.photo_at ? 'Cambiar foto' : 'Poner foto', icon: Image, onClick: () => setDialog('photo') },
               { label: 'Desmarcar todo', icon: RotateCcw, onClick: () => setDialog('reset') },
@@ -283,7 +277,6 @@ export default function Trip({ data: { trip, items, home, stays }, store, profil
             {...section}
             items={items.filter((item) => item.owner === section.owner && item.category === section.category)}
             hideDone={hideDone}
-            onToggleHide={toggleHide}
             onToggle={(item) => store.toggle(item.id, !item.is_checked, profile).catch((e) => notify(e.message))}
           />
         )

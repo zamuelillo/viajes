@@ -14,6 +14,31 @@ export function Brand() {
   );
 }
 
+// Lista plegable por su título. Cada móvil recuerda las que ha plegado (id). Con forceOpen no se puede plegar.
+export function Fold({ id, title, count, icon, forceOpen, children }) {
+  const key = `fold:${id}`;
+  const [folded, setFolded] = useState(() => localStorage.getItem(key) !== null);
+  const open = forceOpen || !folded;
+  const toggle = () => {
+    if (folded) localStorage.removeItem(key);
+    else localStorage.setItem(key, '1');
+    setFolded(!folded);
+  };
+  return (
+    <section className="mt-4">
+      <h2 className="text-xl font-bold">
+        <button type="button" aria-expanded={open} disabled={forceOpen} onClick={toggle} className="flex min-h-11 w-full items-center gap-2 px-3 text-left">
+          {icon}
+          <span className="min-w-0 wrap-anywhere">{title}</span>
+          <span className="ml-auto shrink-0 text-[0.9375rem] font-normal text-muted tabular-nums">{count}</span>
+          {!forceOpen && <ChevronRight aria-hidden="true" size={20} className={`shrink-0 text-tint transition-transform ${open ? 'rotate-90' : ''}`} />}
+        </button>
+      </h2>
+      {open && <div className="mt-1">{children}</div>}
+    </section>
+  );
+}
+
 // Barra de botones de cristal que se queda arriba mientras el contenido pasa por debajo.
 export function TopBar({ left, right }) {
   return (
