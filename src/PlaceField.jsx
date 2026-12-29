@@ -1,5 +1,5 @@
 import { MapPin, Pencil } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { plain, searchPlaces } from './photos.js';
 
 // Campo con sugerencias de sitios. onChange(texto, sitio): sitio es null mientras no se elige uno.
@@ -9,6 +9,8 @@ export default function PlaceField({ label, name, defaultValue = '', picked, fre
   const [text, setText] = useState(defaultValue);
   const [places, setPlaces] = useState([]);
   const [open, setOpen] = useState(false);
+  const latest = useRef(text);
+  latest.current = text;
 
   useEffect(() => {
     setPlaces([]);
@@ -27,9 +29,15 @@ export default function PlaceField({ label, name, defaultValue = '', picked, fre
   }, [text, open]);
 
   const leave = () => {
-    const exact = freeText && places.find((place) => plain(place.name) === plain(text));
-    if (exact) onChange(text, exact);
     setOpen(false);
+    if (!open || !freeText || !text.trim()) return;
+    const pickExact = (found) => {
+      const exact = found.find((place) => plain(place.name) === plain(text));
+      if (exact && latest.current === text) onChange(text, exact);
+    };
+    // Si se sale antes de que lleguen las sugerencias, se buscan igualmente.
+    if (places.length) pickExact(places);
+    else searchPlaces(text).then(pickExact, () => {});
   };
   const choose = (name, place) => {
     document.activeElement.blur(); // cierra el teclado
