@@ -25,6 +25,7 @@ const onHash = (listener) => {
 function ChooseProfile({ onChoose }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-3 p-5">
+      <p className="mb-4 font-road text-2xl font-extrabold text-tint">Trotamaletas</p>
       <h1 className="title">¿Quién hace la maleta?</h1>
       <p className="mb-4 text-muted">Se verá quién ha metido cada cosa. Puedes cambiarlo cuando quieras.</p>
       <button type="button" className="btn min-h-20 bg-papa text-2xl text-white" onClick={() => onChoose('papa')}>Soy Papá</button>
@@ -107,8 +108,17 @@ export default function App() {
   } else if (!id) view = <StartTrip left={me} notify={notify} />;
   else view = <><TopBar left={me} /><p className="px-1">Este viaje ya no existe. <a href="#viajes" className="font-semibold text-tint">Ver los demás viajes</a></p></>;
 
+  // En las pantallas principales, donde arriba queda sitio entre los botones.
+  const onTrip = current === 'viaje' && category === undefined && data?.trip?.status === 'active';
+  const named = onTrip || current === 'plantilla' || (current === 'viajes' && !id);
+
   return (
     <>
+      {named && (
+        <p className={`pointer-events-none absolute inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-1 mx-auto h-11 max-w-[34rem] items-center px-5 font-road text-lg font-extrabold ${onTrip ? 'hidden justify-center min-[23rem]:flex' : 'flex'} ${onTrip && data.trip.photo_at ? 'text-white [text-shadow:0_1px_8px_rgb(0_0_0/0.6)]' : 'text-tint'}`}>
+          Trotamaletas
+        </p>
+      )}
       <main className="mx-auto max-w-[34rem] px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-36">{view}</main>
 
       <p
