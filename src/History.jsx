@@ -2,7 +2,7 @@ import { ChevronRight, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from './api.js';
 import { OWNERS, formatDates, formatDays, groupTrips } from './labels.js';
-import { Backdrop, PhotoCredit, photoUrl } from './Photo.jsx';
+import { PhotoCredit, TripHeader, photoUrl } from './Photo.jsx';
 import { AddButton, BackLink, ConfirmDialog, Dialog, Form, Menu, ModuleSelect, NotesField, TopBar, TripSign } from './ui.jsx';
 import { useLoad } from './useLoad.js';
 
@@ -85,8 +85,7 @@ export function PastTrip({ id, notify }) {
       {error && <p role="alert" className="px-1 font-semibold text-danger">{error}</p>}
       {data && (
         <>
-          {data.trip.photo_at && <><Backdrop src={photoUrl(data.trip)} /><div className="h-28" /></>}
-          <TripSign trip={data.trip} />
+          <TripHeader trip={data.trip} />
           <h2 className="heading mt-6">¿Qué faltó o sobró?</h2>
           <Form
             submitLabel="Guardar nota"

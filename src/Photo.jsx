@@ -1,17 +1,39 @@
 import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { searchPhotos, searchPlaces } from './photos.js';
-import { Dialog } from './ui.jsx';
+import { Dialog, TripSign, TripSummary } from './ui.jsx';
 
 export const photoUrl = (trip) => trip.photo_at && `/api/trips/${trip.id}/photo?v=${trip.photo_at}`;
 
-// Foto de fondo en lo alto de la pantalla, fundida con ella. veil la atenúa para poner texto normal encima; shade la oscurece, para texto blanco.
-export function Backdrop({ src, veil, shade }) {
+// Cabecera con la foto de fondo: llega hasta el borde de arriba y se funde con la pantalla por debajo del texto.
+export function PhotoHeader({ src, className = '', children }) {
   return (
-    <div aria-hidden="true" className={`absolute inset-x-0 top-0 -z-10 overflow-hidden [mask-image:linear-gradient(#000_50%,transparent)] ${veil ? 'h-64' : 'h-104'}`}>
+    <header className={`relative flex flex-col justify-end px-1 text-white [text-shadow:0_1px_10px_rgb(0_0_0/0.6)] ${className}`}>
+      <div aria-hidden="true" className="absolute top-[calc(-3.25rem-max(0.5rem,env(safe-area-inset-top)))] -bottom-16 left-1/2 -z-10 w-screen -translate-x-1/2 [mask-image:linear-gradient(to_top,transparent,#000_5rem)]">
+        <img src={src} alt="" crossOrigin="anonymous" className="size-full object-cover" />
+        <div className="absolute inset-0 bg-linear-to-b from-transparent from-30% to-black/75 to-75%" />
+      </div>
+      {children}
+    </header>
+  );
+}
+
+// El destino de un viaje: sobre su foto o, si no tiene, en una señal de autopista.
+export function TripHeader({ trip, children }) {
+  if (!trip.photo_at) return <TripSign trip={trip}>{children}</TripSign>;
+  return (
+    <PhotoHeader src={photoUrl(trip)} className="mb-16 pt-44 has-[+.group-card]:mb-5">
+      <TripSummary trip={trip}>{children}</TripSummary>
+    </PhotoHeader>
+  );
+}
+
+// Foto atenuada en lo alto de una sección, con texto normal encima.
+export function Backdrop({ src }) {
+  return (
+    <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-64 overflow-hidden [mask-image:linear-gradient(#000_50%,transparent)]">
       <img src={src} alt="" crossOrigin="anonymous" className="size-full object-cover" />
-      {veil && <div className="absolute inset-0 bg-ground/70" />}
-      {shade && <div className="absolute inset-0 bg-linear-to-b from-transparent from-15% to-black/60 to-60%" />}
+      <div className="absolute inset-0 bg-ground/70" />
     </div>
   );
 }

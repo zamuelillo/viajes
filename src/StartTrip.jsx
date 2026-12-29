@@ -1,7 +1,7 @@
 import { Image } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
-import { Backdrop, PhotoCredit, PhotoPicker } from './Photo.jsx';
+import { PhotoCredit, PhotoHeader, PhotoPicker } from './Photo.jsx';
 import { photoForm, searchPhotos } from './photos.js';
 import TripForm from './TripForm.jsx';
 import { TopBar } from './ui.jsx';
@@ -32,9 +32,8 @@ export default function StartTrip({ left, notify }) {
         left={left}
         right={<button type="button" onClick={() => setPicking(true)} className="glass glass-btn px-4"><Image aria-hidden="true" size={20} />{photo ? 'Cambiar foto' : 'Elegir foto'}</button>}
       />
-      {photo && <Backdrop src={photo.url} shade />}
       {photo
-        ? <h1 className="title flex min-h-52 items-end pb-4 pl-1 text-5xl text-white [text-shadow:0_1px_14px_rgb(0_0_0/0.8)]">{destination || 'Iniciar viaje'}</h1>
+        ? <PhotoHeader src={photo.url} className="mb-4 pt-36"><h1 className="title text-5xl">{destination || 'Iniciar viaje'}</h1></PhotoHeader>
         : (
           <>
             <h1 className="title mb-1 px-1">¿A dónde vais?</h1>

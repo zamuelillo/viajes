@@ -49,7 +49,7 @@
 
 @layer base {
   body {
-    @apply bg-ground text-[1.0625rem] text-ink antialiased;
+    @apply overflow-x-clip bg-ground text-[1.0625rem] text-ink antialiased;
     -webkit-tap-highlight-color: transparent;
   }
   button:not(:disabled),

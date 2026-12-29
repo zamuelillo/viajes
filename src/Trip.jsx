@@ -4,10 +4,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { OWNERS, sectionName, tripSections } from './labels.js';
-import { Backdrop, PhotoCredit, PhotoPicker, photoUrl } from './Photo.jsx';
+import { Backdrop, PhotoCredit, PhotoPicker, TripHeader, photoUrl } from './Photo.jsx';
 import { photoForm } from './photos.js';
 import TripForm from './TripForm.jsx';
-import { AddButton, BackLink, ConfirmDialog, Dialog, Form, ItemFields, Menu, ModuleSelect, NotesField, Switch, TopBar, TripSign } from './ui.jsx';
+import { AddButton, BackLink, ConfirmDialog, Dialog, Form, ItemFields, Menu, ModuleSelect, NotesField, Switch, TopBar } from './ui.jsx';
 
 const OWNER_TEXT = {
   comun: 'text-comun dark:text-[#7db4ff]',
@@ -119,8 +119,7 @@ function Cover({ trip, items, route, hideDone }) {
   ].filter(Boolean);
   return (
     <>
-      {trip.photo_at && <div className="h-28" />}
-      <TripSign trip={trip}>
+      <TripHeader trip={trip}>
         <progress
           value={count(items)}
           max={items.length || 1}
@@ -128,7 +127,7 @@ function Cover({ trip, items, route, hideDone }) {
           className="mt-3 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-white/30 [&::-moz-progress-bar]:bg-nina [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-nina"
         />
         <p className="mt-1.5 text-sm font-semibold tabular-nums">{count(items)} de {items.length} en la maleta</p>
-      </TripSign>
+      </TripHeader>
       {tips.length > 0 && (
         <div className="group-card mt-3">
           <div className="row">
@@ -247,7 +246,7 @@ export default function Trip({ data: { trip, items }, store, profile, notify, me
 
   return (
     <>
-      {trip.photo_at && <Backdrop src={photoUrl(trip)} veil={section !== null} />}
+      {section && trip.photo_at && <Backdrop src={photoUrl(trip)} />}
       <TopBar
         left={section ? <BackLink href={route} label={`Volver a ${trip.destination}`} /> : me}
         right={(
