@@ -5,6 +5,15 @@ import { MODULES, OWNERS, formatDates, tripModules } from './labels.js';
 // Una sola hoja abierta a la vez: su botón de confirmar envía este formulario.
 const SHEET_FORM = 'sheet-form';
 
+export function Brand() {
+  return (
+    <p className="flex items-center gap-3.5 font-road text-2xl font-extrabold text-tint">
+      <img src="/icon.svg" alt="" className="size-14 rounded-[0.8rem]" />
+      Trotamaletas
+    </p>
+  );
+}
+
 // Barra de botones de cristal que se queda arriba mientras el contenido pasa por debajo.
 export function TopBar({ left, right }) {
   return (

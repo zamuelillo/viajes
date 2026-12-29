@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { OWNERS } from './labels.js';
 import { HomeDialog } from './Route.jsx';
 import { THEMES, getTheme, setTheme } from './theme.js';
-import { Choice } from './ui.jsx';
+import { Brand, Choice } from './ui.jsx';
 import { useLoad } from './useLoad.js';
 
 export default function Settings({ store, profile, onProfile }) {
@@ -14,10 +14,7 @@ export default function Settings({ store, profile, onProfile }) {
   return (
     <>
       <h1 className="title px-1">Ajustes</h1>
-      <p className="group-card mt-3 flex items-center gap-3.5 p-3.5 font-road text-2xl font-extrabold text-tint">
-        <img src="/icon.svg" alt="" className="size-14 rounded-[0.8rem]" />
-        Trotamaletas
-      </p>
+      <div className="group-card mt-3 p-3.5"><Brand /></div>
 
       <section className="mt-6">
         <h2 className="heading">Aspecto</h2>

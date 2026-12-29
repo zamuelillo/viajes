@@ -8,7 +8,7 @@ import Settings from './Settings.jsx';
 import StartTrip from './StartTrip.jsx';
 import Trip from './Trip.jsx';
 import { createTripStore } from './tripStore.js';
-import { BackLink, TopBar } from './ui.jsx';
+import { BackLink, Brand, TopBar } from './ui.jsx';
 
 const store = createTripStore(api);
 const POLL_MS = 10000;
@@ -27,6 +27,7 @@ const onHash = (listener) => {
 function ChooseProfile({ onChoose }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-3 p-5">
+      <div className="mb-6"><Brand /></div>
       <h1 className="title">¿Quién hace la maleta?</h1>
       <p className="mb-4 text-muted">Se verá quién ha metido cada cosa. Puedes cambiarlo en Ajustes.</p>
       <button type="button" className="btn min-h-20 bg-papa text-2xl text-white" onClick={() => onChoose('papa')}>Soy Papá</button>
