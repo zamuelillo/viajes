@@ -16,6 +16,6 @@ export async function onRequest({ request, next }) {
     );
   }
   response = new Response(response.body, response);
-  response.headers.set('Cache-Control', 'no-store');
+  if (!response.headers.has('Cache-Control')) response.headers.set('Cache-Control', 'no-store');
   return response;
 }

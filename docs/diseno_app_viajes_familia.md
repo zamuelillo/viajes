@@ -104,7 +104,7 @@ Al crear un viaje, el backend consulta `master_items` y genera `trip_items` sigu
 
 ### B. Modal / Formulario: "Iniciar Viaje"
 Al pulsar **Iniciar viaje**, solicita:
-1. **Destino** (texto libre, ej. *"Asturias"*).
+1. **Destino** (texto libre, ej. *"Asturias"*, con sugerencias). Al elegir un sitio aparece su foto de Wikimedia Commons, que se puede cambiar; se guarda una copia en D1 (`trip_photos`) con su autor y licencia.
 2. **Fechas** (fecha inicio y fecha fin).
 3. **Temporada:** Selector visual (`Invierno` / `Verano`).
 4. **Alojamiento:** Selector visual (`Hotel` / `Apartamento`).

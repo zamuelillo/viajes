@@ -2,10 +2,9 @@ import { Search } from 'lucide-react';
 import { useState } from 'react';
 import { api } from './api.js';
 import { MODULES, OWNERS, formatQuantity } from './labels.js';
+import { plain } from './photos.js';
 import { AddButton, ConfirmDialog, Dialog, Form, ItemFields, ModuleSelect, Switch, TopBar } from './ui.jsx';
 import { useLoad } from './useLoad.js';
-
-const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 function NumberRow({ label, ...props }) {
   return (
@@ -70,7 +69,7 @@ export default function Master({ me }) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(null);
   const items = data?.items ?? [];
-  const search = plain(query.trim());
+  const search = plain(query);
   // La búsqueda mira en toda la plantilla, no solo en el filtro elegido.
   const shown = items.filter((item) => (search ? plain(`${item.name} ${item.category}`).includes(search) : item.module_value === module));
   return (

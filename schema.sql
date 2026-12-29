@@ -55,3 +55,12 @@ CREATE TABLE IF NOT EXISTS trip_items (
 );
 
 CREATE INDEX IF NOT EXISTS idx_trip_items_trip ON trip_items (trip_id);
+
+-- 4. Foto del destino (JPEG de 1280 px de ancho). Aparte de trips para no cargarla con cada consulta.
+CREATE TABLE IF NOT EXISTS trip_photos (
+    trip_id INTEGER PRIMARY KEY REFERENCES trips (id) ON DELETE CASCADE,
+    image BLOB NOT NULL,
+    credit TEXT NOT NULL,     -- autor y licencia, tal y como se muestran
+    source_url TEXT NOT NULL, -- página de la foto en Wikimedia Commons
+    updated_at INTEGER NOT NULL -- en ms; va en la URL de la foto para que el móvil pueda guardarla
+);

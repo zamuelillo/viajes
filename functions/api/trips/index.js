@@ -3,8 +3,10 @@ import { SELECTION, readBody, tripValues, tripWithItems } from '../../_shared.js
 // Todos los viajes; el cliente los agrupa por fechas.
 export async function onRequestGet({ env }) {
   const { results } = await env.DB.prepare(
-    `SELECT trips.*, count(trip_items.id) AS total_items, coalesce(sum(trip_items.is_checked), 0) AS checked_items
+    `SELECT trips.*, count(trip_items.id) AS total_items, coalesce(sum(trip_items.is_checked), 0) AS checked_items,
+            trip_photos.updated_at AS photo_at
      FROM trips LEFT JOIN trip_items ON trip_items.trip_id = trips.id
+     LEFT JOIN trip_photos ON trip_photos.trip_id = trips.id
      GROUP BY trips.id
      ORDER BY trips.start_date DESC, trips.id DESC`,
   ).all();

@@ -137,9 +137,13 @@ export async function tripWithItems(db, trip) {
     .prepare('SELECT * FROM trip_items WHERE trip_id = ? ORDER BY coalesce(master_item_id, 1000000000 + id), id')
     .bind(trip.id)
     .all();
+  const photo = await db
+    .prepare('SELECT updated_at AS photo_at, credit AS photo_credit, source_url AS photo_source FROM trip_photos WHERE trip_id = ?')
+    .bind(trip.id)
+    .first();
   const plane = trip.transport === 'plane';
   return {
-    trip,
+    trip: { ...trip, ...photo },
     items: results.map((item) => ({
       ...item,
       warn_liquid: plane && !trip.checked_luggage && item.is_liquid_over_100ml === 1,

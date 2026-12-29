@@ -3,8 +3,8 @@ export async function api(method, path, body) {
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: body && { 'Content-Type': 'application/json' },
-      body: body && JSON.stringify(body),
+      headers: body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
+      body: body instanceof FormData ? body : body && JSON.stringify(body),
       signal: AbortSignal.timeout(15000),
     });
   } catch {

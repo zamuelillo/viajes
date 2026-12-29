@@ -1,11 +1,28 @@
 import { ChevronRight, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from './api.js';
-import { OWNERS, formatDays, groupTrips } from './labels.js';
+import { OWNERS, formatDates, formatDays, groupTrips } from './labels.js';
+import { Backdrop, PhotoCredit, photoUrl } from './Photo.jsx';
 import { AddButton, BackLink, ConfirmDialog, Dialog, Form, Menu, ModuleSelect, NotesField, TopBar, TripSign } from './ui.jsx';
 import { useLoad } from './useLoad.js';
 
 const today = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD en hora local
+
+// Con foto, una postal; sin ella, la señal.
+function TripCard({ trip, children }) {
+  if (!trip.photo_at) return <TripSign trip={trip} as="h3">{children}</TripSign>;
+  return (
+    <div className="relative flex min-h-44 flex-col justify-end overflow-hidden rounded-[1.75rem] bg-sign px-4 pt-20 pb-3.5 text-white shadow-lg">
+      <img src={photoUrl(trip)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+      <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/35 to-transparent" />
+      <div className="relative">
+        <h3 className="title leading-tight">{trip.destination}</h3>
+        <p className="font-semibold">{formatDates(trip)}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 function TripList({ title, trips }) {
   if (!trips.length) return null;
@@ -16,14 +33,14 @@ function TripList({ title, trips }) {
         {trips.map((trip) => (
           <li key={trip.id}>
             <a href={`#${trip.status === 'completed' ? 'viajes' : 'viaje'}-${trip.id}`} className="block rounded-[1.75rem]">
-              <TripSign trip={trip} as="h3">
+              <TripCard trip={trip}>
                 <p className="mt-2 flex flex-wrap justify-between gap-x-4 text-[0.9375rem] font-semibold tabular-nums">
                   <span>{trip.checked_items} de {trip.total_items} en la maleta</span>
                   {title === 'Futuros' && <span>En {formatDays(today(), trip.start_date, 0)}</span>}
                 </p>
                 {trip.retrospective_notes && <p className="mt-1 line-clamp-2 text-[0.9375rem]">{trip.retrospective_notes}</p>}
                 {title === 'Pasados' && trip.status === 'active' && <p className="mt-1 text-[0.9375rem]">Sin archivar: ábrelo para anotar qué faltó o sobró</p>}
-              </TripSign>
+              </TripCard>
             </a>
           </li>
         ))}
@@ -68,6 +85,7 @@ export function PastTrip({ id, notify }) {
       {error && <p role="alert" className="px-1 font-semibold text-danger">{error}</p>}
       {data && (
         <>
+          {data.trip.photo_at && <><Backdrop src={photoUrl(data.trip)} /><div className="h-28" /></>}
           <TripSign trip={data.trip} />
           <h2 className="heading mt-6">¿Qué faltó o sobró?</h2>
           <Form
@@ -113,6 +131,7 @@ export function PastTrip({ id, notify }) {
               ))}
             </ul>
           </details>
+          {data.trip.photo_at && <PhotoCredit credit={data.trip.photo_credit} href={data.trip.photo_source} />}
         </>
       )}
       {promoting && (

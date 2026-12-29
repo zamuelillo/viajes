@@ -1,9 +1,11 @@
 import {
-  Archive, Baby, Backpack, BedDouble, Building2, CalendarDays, Car, Check, Droplets, Eye, EyeOff, FileText, Minus,
+  Archive, Baby, Backpack, BedDouble, Building2, CalendarDays, Car, Check, Droplets, Eye, EyeOff, FileText, Image, Minus,
   Moon, Package, Pill, Plane, Plug, Plus, RotateCcw, Shirt, SprayCan, Trash2, Utensils,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { OWNERS, sectionName, tripSections } from './labels.js';
+import { Backdrop, PhotoCredit, PhotoPicker, photoUrl } from './Photo.jsx';
+import { photoForm } from './photos.js';
 import TripForm from './TripForm.jsx';
 import { AddButton, BackLink, ConfirmDialog, Dialog, Form, ItemFields, Menu, ModuleSelect, NotesField, Switch, TopBar, TripSign } from './ui.jsx';
 
@@ -117,6 +119,7 @@ function Cover({ trip, items, route, hideDone }) {
   ].filter(Boolean);
   return (
     <>
+      {trip.photo_at && <div className="h-28" />}
       <TripSign trip={trip}>
         <progress
           value={count(items)}
@@ -168,6 +171,7 @@ function Cover({ trip, items, route, hideDone }) {
           </section>
         );
       })}
+      {trip.photo_at && <PhotoCredit credit={trip.photo_credit} href={trip.photo_source} />}
     </>
   );
 }
@@ -243,6 +247,7 @@ export default function Trip({ data: { trip, items }, store, profile, notify, me
 
   return (
     <>
+      {trip.photo_at && <Backdrop src={photoUrl(trip)} veil={section !== null} />}
       <TopBar
         left={section ? <BackLink href={route} label={`Volver a ${trip.destination}`} /> : me}
         right={(
@@ -250,6 +255,7 @@ export default function Trip({ data: { trip, items }, store, profile, notify, me
             actions={[
               { label: hideDone ? 'Mostrar completados' : 'Ocultar completados', icon: hideDone ? Eye : EyeOff, onClick: toggleHide },
               { label: 'Cambiar fechas o datos', icon: CalendarDays, onClick: () => setDialog('edit') },
+              { label: trip.photo_at ? 'Cambiar foto' : 'Poner foto', icon: Image, onClick: () => setDialog('photo') },
               { label: 'Desmarcar todo', icon: RotateCcw, onClick: () => setDialog('reset') },
               { label: 'Finalizar y archivar', icon: Archive, onClick: () => setDialog('archive') },
               { label: 'Borrar viaje', icon: Trash2, onClick: () => setDialog('delete'), danger: true },
@@ -276,6 +282,17 @@ export default function Trip({ data: { trip, items }, store, profile, notify, me
         <AddItem trip={trip} store={store} categories={[...new Set(items.map((item) => item.category))]} defaults={section ?? undefined} onClose={close} />
       )}
       {dialog === 'edit' && <EditTrip trip={trip} store={store} onClose={close} />}
+      {dialog === 'photo' && (
+        <PhotoPicker
+          destination={trip.destination}
+          hasPhoto={Boolean(trip.photo_at)}
+          onPick={async (photo) => {
+            if (photo) await store.mutate('PUT', `/trips/${trip.id}/photo`, await photoForm(photo));
+            else await store.mutate('DELETE', `/trips/${trip.id}/photo`);
+          }}
+          onClose={close}
+        />
+      )}
       {dialog === 'archive' && <ArchiveTrip trip={trip} store={store} onClose={close} />}
       {dialog === 'reset' && (
         <ConfirmDialog

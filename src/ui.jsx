@@ -122,25 +122,25 @@ export function Dialog({ title, submitLabel, onClose, children }) {
 // Formulario que bloquea el doble envío y muestra el error. onSubmit recibe los campos.
 // Sin submitLabel, lo envía el botón de la cabecera de su Dialog.
 export function Form({ onSubmit, submitLabel, children }) {
-  const busy = useRef(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   async function submit(event) {
     event.preventDefault();
-    if (busy.current) return;
-    busy.current = true;
+    if (busy) return;
+    setBusy(true);
     setError(null);
     try {
       await onSubmit(Object.fromEntries(new FormData(event.currentTarget)));
     } catch (e) {
       setError(e.message);
     }
-    busy.current = false;
+    setBusy(false);
   }
   return (
     <form id={submitLabel ? undefined : SHEET_FORM} onSubmit={submit} className="space-y-4">
       {children}
       {error && <p role="alert" className="px-4 font-semibold text-danger">{error}</p>}
-      {submitLabel && <button className="btn-primary w-full">{submitLabel}</button>}
+      {submitLabel && <button disabled={busy} className="btn-primary w-full">{submitLabel}</button>}
     </form>
   );
 }

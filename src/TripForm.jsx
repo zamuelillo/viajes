@@ -1,6 +1,7 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronLeft, ChevronRight, MapPin, Pencil } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { MODULES, dateFormat, formatDays, monthDays } from './labels.js';
+import { plain, searchPlaces } from './photos.js';
 import { Choice, Form, Switch } from './ui.jsx';
 
 const monthFormat = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -49,8 +50,82 @@ function Calendar({ start, end, min, onPick }) {
   );
 }
 
+// Destino con sugerencias. onChange(texto, sitio): sitio es null mientras no se elige uno o no se escribe su nombre exacto.
+function DestinationField({ onChange }) {
+  const [text, setText] = useState('');
+  const [places, setPlaces] = useState([]);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setPlaces([]);
+    if (!open || text.trim().length < 2) return;
+    const abort = new AbortController();
+    const timer = setTimeout(async () => {
+      // Sin sugerencias se puede seguir escribiendo el destino a mano.
+      const found = await searchPlaces(text, abort.signal).catch(() => []);
+      if (abort.signal.aborted) return;
+      setPlaces(found.slice(0, 4));
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+    };
+  }, [text, open]);
+
+  const leave = () => {
+    const exact = places.find((place) => plain(place.name) === plain(text));
+    if (exact) onChange(text, exact);
+    setOpen(false);
+  };
+  const choose = (name, place) => {
+    document.activeElement.blur(); // cierra el teclado
+    setText(name);
+    setOpen(false);
+    onChange(name, place);
+  };
+  return (
+    <div className="space-y-2">
+      <input
+        name="destination"
+        aria-label="Destino"
+        placeholder="Destino"
+        required
+        maxLength={200}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          setOpen(true);
+          onChange(event.target.value, null);
+        }}
+        onBlur={leave}
+        autoComplete="off"
+        className="field"
+      />
+      {places.length > 0 && (
+        // Sin preventDefault, el campo perdería el foco y la lista se cerraría antes del toque.
+        <ul aria-label="Sitios" className="group-card" onMouseDown={(event) => event.preventDefault()}>
+          {places.map((place) => (
+            <li key={place.item} className="[--inset:3.25rem]">
+              <button type="button" className="row" onClick={() => choose(place.name, place)}>
+                <MapPin aria-hidden="true" size={22} className="shrink-0 text-tint" />
+                <span className="min-w-0 leading-snug">{place.name}<span className="line-clamp-1 text-sm text-muted">{place.description}</span></span>
+              </button>
+            </li>
+          ))}
+          <li className="[--inset:3.25rem]">
+            <button type="button" className="row" onClick={() => choose(text.trim(), null)}>
+              <Pencil aria-hidden="true" size={20} className="mx-px shrink-0 text-tint" />
+              <span className="min-w-0 leading-snug wrap-anywhere">Usar "{text.trim()}"<span className="block text-sm text-muted">Sin foto</span></span>
+            </button>
+          </li>
+        </ul>
+      )}
+    </div>
+  );
+}
+
 // Datos de un viaje, nuevo o ya creado. onSubmit recibe lo que espera la API.
-export default function TripForm({ trip = {}, submitLabel, onSubmit }) {
+export default function TripForm({ trip = {}, submitLabel, onSubmit, onDestination }) {
   const [start, setStart] = useState(trip.start_date ?? '');
   const [end, setEnd] = useState(trip.end_date ?? '');
   const [picking, setPicking] = useState(trip.id ? null : 'start');
@@ -91,7 +166,9 @@ export default function TripForm({ trip = {}, submitLabel, onSubmit }) {
         return onSubmit({ ...fields, start_date: start, end_date: end, checked_luggage: 'checked_luggage' in fields });
       }}
     >
-      <input name="destination" aria-label="Destino" placeholder="Destino" required maxLength={200} defaultValue={trip.destination} autoComplete="off" className="field" />
+      {onDestination
+        ? <DestinationField onChange={onDestination} />
+        : <input name="destination" aria-label="Destino" placeholder="Destino" required maxLength={200} defaultValue={trip.destination} autoComplete="off" className="field" />}
       <div className="group-card">
         {dateRow({ field: 'start', label: 'Salida', value: start })}
         {dateRow({ field: 'end', label: 'Vuelta', value: end })}

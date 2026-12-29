@@ -143,6 +143,37 @@ test('cambiar los datos rehace la lista sin perder lo marcado ni lo añadido', a
   await api('DELETE', `/trips/${fresh.trip.id}`);
 });
 
+test('foto del destino: se guarda, se cambia y se borra con el viaje', async () => {
+  const { trip: { id } } = await api('POST', '/trips', trip);
+  const send = async (bytes, source_url = 'https://commons.wikimedia.org/wiki/File:X.jpg', to = id) => {
+    const form = new FormData();
+    form.set('image', new Blob([new Uint8Array(bytes)]));
+    form.set('credit', 'Alguien, CC BY-SA 4.0');
+    form.set('source_url', source_url);
+    return (await fetch(`${base}/api/trips/${to}/photo`, { method: 'PUT', body: form })).status;
+  };
+  const jpeg = [0xff, 0xd8, 0xff, 0, 200];
+  assert.equal(await send(jpeg), 204);
+  assert.equal(await send([...jpeg, 7]), 204);
+  assert.equal(await send([60, 115, 118]), 400);
+  assert.equal(await send(jpeg, 'javascript:alert(1)'), 400);
+  assert.equal(await send([...jpeg, ...new Array(1_500_000).fill(1)]), 400);
+  assert.equal(await send(jpeg, undefined, 9999), 404);
+
+  const { trip: saved } = await api('GET', `/trips/${id}`);
+  assert.equal(saved.photo_credit, 'Alguien, CC BY-SA 4.0');
+  assert.equal((await api('GET', '/trips')).trips.find((t) => t.id === id).photo_at, saved.photo_at);
+  const image = await fetch(`${base}/api/trips/${id}/photo`);
+  assert.deepEqual([...new Uint8Array(await image.arrayBuffer())], [...jpeg, 7]);
+  assert.deepEqual([image.headers.get('content-type'), image.headers.get('cache-control')], ['image/jpeg', 'private, max-age=31536000, immutable']);
+
+  await api('DELETE', `/trips/${id}/photo`);
+  assert.equal((await api('GET', `/trips/${id}/photo`)).status, 404);
+  assert.equal(await send(jpeg), 204);
+  await api('DELETE', `/trips/${id}`);
+  assert.equal((await api('GET', `/trips/${id}/photo`)).status, 404);
+});
+
 test('sin elegir viaje se abre el que está en curso o el más próximo', async () => {
   const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
   const ids = {};

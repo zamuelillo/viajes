@@ -4,8 +4,8 @@ import { api } from './api.js';
 import { PastTrip, Trips } from './History.jsx';
 import { OWNERS } from './labels.js';
 import Master from './Master.jsx';
+import StartTrip from './StartTrip.jsx';
 import Trip from './Trip.jsx';
-import TripForm from './TripForm.jsx';
 import { createTripStore } from './tripStore.js';
 import { BackLink, TopBar } from './ui.jsx';
 
@@ -30,22 +30,6 @@ function ChooseProfile({ onChoose }) {
       <button type="button" className="btn min-h-20 bg-papa text-2xl text-white" onClick={() => onChoose('papa')}>Soy Papá</button>
       <button type="button" className="btn min-h-20 bg-mama text-2xl text-white" onClick={() => onChoose('mama')}>Soy Mamá</button>
     </main>
-  );
-}
-
-function StartTrip() {
-  return (
-    <>
-      <h1 className="title mb-1 px-1">Iniciar viaje</h1>
-      <p className="mb-5 px-1 text-muted">La lista se prepara sola según los días, el alojamiento y cómo vais.</p>
-      <TripForm
-        submitLabel="Generar lista"
-        onSubmit={async (values) => {
-          const { trip } = await api('POST', '/trips', values);
-          location.replace(`#viaje-${trip.id}`);
-        }}
-      />
-    </>
   );
 }
 
@@ -102,7 +86,7 @@ export default function App() {
   const status = toast?.message ?? (offline && 'Sin conexión: puede haber cambios que no ves.');
 
   let view;
-  if (current === 'nuevo') view = <><TopBar left={<BackLink href="#viajes" label="Volver a Viajes" />} /><StartTrip /></>;
+  if (current === 'nuevo') view = <StartTrip left={<BackLink href="#viajes" label="Volver a Viajes" />} notify={notify} />;
   else if (current === 'viajes') view = id ? <PastTrip key={id} id={id} notify={notify} /> : <Trips me={me} />;
   else if (current === 'plantilla') view = <Master me={me} />;
   else if (!data) view = <><TopBar left={me} /><p className="px-1 text-muted">{offline ? 'No se ha podido cargar el viaje. Se reintenta solo cada 10 segundos.' : 'Cargando el viaje…'}</p></>;
@@ -120,7 +104,7 @@ export default function App() {
         section={category === undefined ? null : { owner, category }}
       />
     );
-  } else if (!id) view = <><TopBar left={me} /><StartTrip /></>;
+  } else if (!id) view = <StartTrip left={me} notify={notify} />;
   else view = <><TopBar left={me} /><p className="px-1">Este viaje ya no existe. <a href="#viajes" className="font-semibold text-tint">Ver los demás viajes</a></p></>;
 
   return (
