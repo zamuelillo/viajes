@@ -64,3 +64,18 @@ CREATE TABLE IF NOT EXISTS trip_photos (
     source_url TEXT NOT NULL, -- página de la foto en Wikimedia Commons
     updated_at INTEGER NOT NULL -- en ms; va en la URL de la foto para que el móvil pueda guardarla
 );
+
+-- 5. Dónde está el destino, si se eligió de las sugerencias. Sirve para contar los kilómetros.
+CREATE TABLE IF NOT EXISTS trip_places (
+    trip_id INTEGER PRIMARY KEY REFERENCES trips (id) ON DELETE CASCADE,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL
+);
+
+-- 6. Casa de la familia: una sola, y basta con la ciudad.
+CREATE TABLE IF NOT EXISTS home (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    name TEXT NOT NULL,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL
+);

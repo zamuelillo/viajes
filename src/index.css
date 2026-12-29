@@ -93,7 +93,7 @@
   }
 
   .title {
-    @apply font-road text-4xl font-extrabold tracking-tight wrap-anywhere;
+    @apply text-4xl font-bold tracking-tight wrap-anywhere;
   }
   .heading {
     @apply mb-2 flex items-center gap-2 px-3 text-xl font-bold;

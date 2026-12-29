@@ -143,6 +143,22 @@ test('cambiar los datos rehace la lista sin perder lo marcado ni lo añadido', a
   await api('DELETE', `/trips/${fresh.trip.id}`);
 });
 
+test('casa y posición del destino', async () => {
+  assert.equal((await api('PUT', '/home', { name: 'Madrid' })).status, 400);
+  assert.equal((await api('PUT', '/home', { name: 'Madrid', lat: 95, lon: 0 })).status, 400);
+  await api('PUT', '/home', { name: 'Soria', lat: 41.76, lon: -2.46 });
+  await api('PUT', '/home', { name: 'Madrid', lat: 40.42, lon: -3.7 });
+  assert.equal((await api('POST', '/trips', { ...trip, lat: '43', lon: -5 })).status, 400);
+
+  const created = await api('POST', '/trips', { ...trip, lat: 43.36, lon: 0 });
+  assert.deepEqual([created.home, created.trip.lat, created.trip.lon], [{ name: 'Madrid', lat: 40.42, lon: -3.7 }, 43.36, 0]);
+  const moved = await api('PUT', `/trips/${created.trip.id}`, { ...trip, lat: 36.53, lon: -6.29 });
+  assert.equal(moved.trip.lat, 36.53);
+  assert.equal((await api('PUT', `/trips/${created.trip.id}`, trip)).trip.lat, null);
+  assert.equal((await api('GET', `/trips/${created.trip.id}`)).trip.id, created.trip.id);
+  await api('DELETE', `/trips/${created.trip.id}`);
+});
+
 test('foto del destino: se guarda, se cambia y se borra con el viaje', async () => {
   const { trip: { id } } = await api('POST', '/trips', trip);
   const send = async (bytes, source_url = 'https://commons.wikimedia.org/wiki/File:X.jpg', to = id) => {

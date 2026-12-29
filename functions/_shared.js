@@ -96,6 +96,15 @@ export function moduleValues(body) {
   return [MODULE_TYPES[value], value];
 }
 
+// Coordenadas { lat, lon }; sin ellas, null, salvo que sean obligatorias.
+export function place(body, required = false) {
+  const { lat = null, lon = null } = body;
+  if (lat === null && lon === null && !required) return null;
+  const inRange = (value, max) => typeof value === 'number' && Math.abs(value) <= max;
+  if (!inRange(lat, 90) || !inRange(lon, 180)) throw new HttpError(400, 'Coordenadas no válidas');
+  return { lat, lon };
+}
+
 // columns: en el orden destination, start_date, end_date, season, accommodation, transport, checked_luggage.
 // choice: parámetros de SELECTION.
 export function tripValues(body) {
@@ -112,6 +121,7 @@ export function tripValues(body) {
   return {
     columns: [destination, start, end, season, accommodation, transport, checkedLuggage],
     choice: [days, season, ...lodgings, transport],
+    place: place(body),
   };
 }
 
@@ -137,13 +147,19 @@ export async function tripWithItems(db, trip) {
     .prepare('SELECT * FROM trip_items WHERE trip_id = ? ORDER BY coalesce(master_item_id, 1000000000 + id), id')
     .bind(trip.id)
     .all();
-  const photo = await db
-    .prepare('SELECT updated_at AS photo_at, credit AS photo_credit, source_url AS photo_source FROM trip_photos WHERE trip_id = ?')
+  const extras = await db
+    .prepare(
+      `SELECT lat, lon, updated_at AS photo_at, credit AS photo_credit, source_url AS photo_source
+       FROM trips LEFT JOIN trip_places ON trip_places.trip_id = trips.id LEFT JOIN trip_photos ON trip_photos.trip_id = trips.id
+       WHERE trips.id = ?`,
+    )
     .bind(trip.id)
     .first();
+  const home = await db.prepare('SELECT name, lat, lon FROM home').first();
   const plane = trip.transport === 'plane';
   return {
-    trip: { ...trip, ...photo },
+    trip: { ...trip, ...extras },
+    home,
     items: results.map((item) => ({
       ...item,
       warn_liquid: plane && !trip.checked_luggage && item.is_liquid_over_100ml === 1,

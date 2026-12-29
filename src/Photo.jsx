@@ -11,7 +11,7 @@ export function PhotoHeader({ src, className = '', children }) {
     <header className={`relative flex flex-col justify-end px-1 text-white [text-shadow:0_1px_10px_rgb(0_0_0/0.6)] ${className}`}>
       <div aria-hidden="true" className="absolute top-[calc(-3.25rem-max(0.5rem,env(safe-area-inset-top)))] -bottom-16 left-1/2 -z-10 w-screen -translate-x-1/2 [mask-image:linear-gradient(to_top,transparent,#000_5rem)]">
         <img src={src} alt="" crossOrigin="anonymous" className="size-full object-cover" />
-        <div className="absolute inset-0 bg-linear-to-b from-transparent from-30% to-black/75 to-75%" />
+        <div className="absolute inset-0 bg-linear-to-b from-black/30 via-black/10 via-30% to-black/75 to-75%" />
       </div>
       {children}
     </header>
@@ -19,10 +19,12 @@ export function PhotoHeader({ src, className = '', children }) {
 }
 
 // El destino de un viaje: sobre su foto o, si no tiene, en una señal de autopista.
-export function TripHeader({ trip, children }) {
-  if (!trip.photo_at) return <TripSign trip={trip}>{children}</TripSign>;
+// top va sobre la foto, encima del nombre.
+export function TripHeader({ trip, top, children }) {
+  if (!trip.photo_at) return <TripSign trip={trip}>{top}{children}</TripSign>;
   return (
-    <PhotoHeader src={photoUrl(trip)} className="mb-16 pt-44 has-[+.group-card]:mb-5">
+    <PhotoHeader src={photoUrl(trip)} className={`mb-16 has-[+.group-card]:mb-5 ${top ? 'pt-2' : 'pt-44'}`}>
+      {top}
       <TripSummary trip={trip}>{children}</TripSummary>
     </PhotoHeader>
   );

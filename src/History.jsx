@@ -1,12 +1,11 @@
 import { ChevronRight, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from './api.js';
-import { OWNERS, formatDates, formatDays, groupTrips } from './labels.js';
+import { OWNERS, formatDates, formatDays, groupTrips, today } from './labels.js';
 import { PhotoCredit, TripHeader, photoUrl } from './Photo.jsx';
+import { Route } from './Route.jsx';
 import { AddButton, BackLink, ConfirmDialog, Dialog, Form, Menu, ModuleSelect, NotesField, TopBar, TripSign } from './ui.jsx';
 import { useLoad } from './useLoad.js';
-
-const today = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD en hora local
 
 // Con foto, una postal; sin ella, la señal.
 function TripCard({ trip, children }) {
@@ -85,7 +84,7 @@ export function PastTrip({ id, notify }) {
       {error && <p role="alert" className="px-1 font-semibold text-danger">{error}</p>}
       {data && (
         <>
-          <TripHeader trip={data.trip} />
+          <TripHeader trip={data.trip}><Route trip={data.trip} home={data.home} /></TripHeader>
           <h2 className="heading mt-6">¿Qué faltó o sobró?</h2>
           <Form
             submitLabel="Guardar nota"

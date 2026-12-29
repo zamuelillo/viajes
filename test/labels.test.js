@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupTrips, monthDays, sectionName, tripSections } from '../src/labels.js';
+import { countdown, groupTrips, monthDays, sectionName, tripSections } from '../src/labels.js';
 
 test('agrupa los viajes en curso, futuros y pasados', () => {
   const trip = (id, start_date, end_date, status = 'active') => ({ id, start_date, end_date, status });
@@ -34,4 +34,15 @@ test('secciones por responsable y categoría', () => {
   ];
   const sections = tripSections(items);
   assert.deepEqual(sections.map((s) => `${s.owner} ${sectionName(s)} ${s.items.length}`), ['papa Ropa 2', 'mama Hotel 1', 'papa Hotel 1']);
+});
+
+test('cuenta atrás antes, durante y después del viaje', () => {
+  const trip = { start_date: '2027-06-26', end_date: '2027-07-02', created_at: '2026-12-28 10:00:00', status: 'active' };
+  assert.deepEqual(countdown(trip, '2026-12-28'), { days: 180, label: 'días para la aventura', progress: 0 });
+  assert.deepEqual(countdown(trip, '2027-03-28'), { days: 90, label: 'días para la aventura', progress: 0.5 });
+  assert.equal(countdown(trip, '2027-06-25').label, 'día para la aventura');
+  assert.deepEqual(countdown(trip, '2027-06-28'), { days: 3, label: 'de 7 días de aventura', progress: 1 });
+  assert.equal(countdown(trip, '2027-07-03').days, null);
+  // Creado en UTC cuando aquí ya es el día siguiente, o el día antes de salir.
+  assert.equal(countdown({ ...trip, created_at: '2027-06-25 23:00:00' }, '2027-06-24').progress, 0);
 });

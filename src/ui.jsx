@@ -254,7 +254,7 @@ export function TripSummary({ trip, as: Title = 'h1', children }) {
 // El destino, como señal de autopista.
 export function TripSign({ trip, as, children }) {
   return (
-    <div className="rounded-[1.75rem] bg-sign p-1.5 text-white shadow-lg">
+    <div className="rounded-[1.75rem] bg-sign p-1.5 text-white shadow-lg [&_.title]:font-road [&_.title]:font-extrabold">
       <div className="rounded-[1.4rem] border-2 border-white px-4 pt-3.5 pb-3">
         <TripSummary trip={trip} as={as}>{children}</TripSummary>
       </div>

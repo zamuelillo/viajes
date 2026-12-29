@@ -25,7 +25,7 @@ export async function onRequestPatch({ request, params, env }) {
 
 // Cambiar los datos de un viaje: rehace su lista sin tocar lo ya marcado ni lo añadido a mano.
 export async function onRequestPut({ request, params, env }) {
-  const { columns, choice } = tripValues(await readBody(request));
+  const { columns, choice, place } = tripValues(await readBody(request));
   const id = idParam(params);
   await requireActiveTrip(env.DB, id);
   const same = '(i.master_item_id = s.id OR (i.name = s.name AND i.owner = s.owner))';
@@ -48,6 +48,8 @@ export async function onRequestPut({ request, params, env }) {
        SELECT s.*, ? FROM (${SELECTION}) AS s
        WHERE NOT EXISTS (SELECT 1 FROM trip_items AS i WHERE i.trip_id = ? AND ${same})`,
     ).bind(id, ...choice, id),
+    env.DB.prepare('DELETE FROM trip_places WHERE trip_id = ?').bind(id),
+    ...(place ? [env.DB.prepare('INSERT INTO trip_places (trip_id, lat, lon) VALUES (?, ?, ?)').bind(id, place.lat, place.lon)] : []),
   ]);
   return Response.json(await tripWithItems(env.DB, updated.results[0]));
 }

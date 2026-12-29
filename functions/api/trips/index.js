@@ -16,7 +16,7 @@ export async function onRequestGet({ env }) {
 // Iniciar viaje
 export async function onRequestPost({ request, env }) {
   const body = await readBody(request);
-  const { columns, choice } = tripValues(body);
+  const { columns, choice, place } = tripValues(body);
 
   // batch() es una transacción: o se crea el viaje con toda su lista, o nada.
   const [created] = await env.DB.batch([
@@ -29,6 +29,7 @@ export async function onRequestPost({ request, env }) {
       `INSERT INTO trip_items (trip_id, master_item_id, name, category, owner, is_liquid_over_100ml, wear_on_plane, notes, quantity)
        SELECT (SELECT max(id) FROM trips), * FROM (${SELECTION})`,
     ).bind(...choice),
+    ...(place ? [env.DB.prepare('INSERT INTO trip_places (trip_id, lat, lon) SELECT max(id), ?, ? FROM trips').bind(place.lat, place.lon)] : []),
   ]);
   return Response.json(await tripWithItems(env.DB, created.results[0]), { status: 201 });
 }

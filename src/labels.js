@@ -23,6 +23,22 @@ export function formatDays(start, end, extra = 1) {
 export const formatDates = ({ start_date: start, end_date: end }) =>
   `${dateFormat.formatRange(new Date(start), new Date(end))} (${formatDays(start, end)})`;
 
+export const today = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD en hora local
+
+// Cuenta atrás: días que faltan o por qué día va el viaje (null si ha terminado), y avance de 0 a 1 desde que se creó hasta la salida.
+export function countdown({ start_date: start, end_date: end, created_at: created, status }, now) {
+  const between = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
+  if (status === 'completed' || now > end) return { days: null, progress: 1 };
+  if (now >= start) return { days: between(start, now) + 1, label: `de ${formatDays(start, end)} de aventura`, progress: 1 };
+  const left = between(now, start);
+  const wait = between(created.slice(0, 10), start);
+  return {
+    days: left,
+    label: left === 1 ? 'día para la aventura' : 'días para la aventura',
+    progress: Math.min(1, Math.max(0, 1 - left / wait)),
+  };
+}
+
 export function groupTrips(trips, today) {
   const groups = { current: [], future: [], past: [] };
   for (const trip of trips) {
