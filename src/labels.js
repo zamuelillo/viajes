@@ -25,6 +25,32 @@ export const formatDates = ({ start_date: start, end_date: end }) =>
 
 export const today = () => new Date().toLocaleDateString('sv'); // AAAA-MM-DD en hora local
 
+export const addDays = (day, count) => new Date(Date.parse(day) + count * 86400000).toISOString().slice(0, 10);
+
+export function formatNights({ check_in: from, check_out: to }) {
+  const nights = (Date.parse(to) - Date.parse(from)) / 86400000;
+  return `${nights} ${nights === 1 ? 'noche' : 'noches'}`;
+}
+
+const shortDate = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+export const formatStay = (stay) => `${shortDate.formatRange(new Date(stay.check_in), new Date(stay.check_out))}, ${formatNights(stay)}`;
+
+// Ida, alojamientos, noches sin cubrir y vuelta, por orden. Lo que queda fuera de las fechas del viaje va con outside.
+export function itinerary({ start_date: start, end_date: end }, stays) {
+  const rows = [{ type: 'out', day: start }];
+  let covered = start; // hasta qué día hay dónde dormir
+  const gap = (to) => to > covered && rows.push({ type: 'gap', day: covered, check_in: covered, check_out: to });
+  for (const stay of [...stays].sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id)) {
+    gap(stay.check_in < end ? stay.check_in : end);
+    rows.push({ type: 'stay', day: stay.check_in, stay, outside: stay.check_in < start || stay.check_out > end });
+    if (stay.check_out > covered) covered = stay.check_out < end ? stay.check_out : end;
+  }
+  gap(end);
+  rows.push({ type: 'back', day: end });
+  const order = { out: 0, gap: 1, stay: 1, back: 2 };
+  return rows.sort((a, b) => a.day.localeCompare(b.day) || order[a.type] - order[b.type]);
+}
+
 // Cuenta atrás: días que faltan o por qué día va el viaje (null si ha terminado), y avance de 0 a 1 desde que se creó hasta la salida.
 export function countdown({ start_date: start, end_date: end, created_at: created, status }, now) {
   const between = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;

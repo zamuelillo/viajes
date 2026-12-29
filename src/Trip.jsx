@@ -4,11 +4,12 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { OWNERS, countdown, sectionName, today, tripSections } from './labels.js';
+import Itinerary from './Itinerary.jsx';
 import { Backdrop, PhotoCredit, PhotoPicker, TripHeader, photoUrl } from './Photo.jsx';
 import { photoForm } from './photos.js';
 import { Countdown, HomeDialog, Route } from './Route.jsx';
 import TripForm from './TripForm.jsx';
-import { AddButton, BackLink, ConfirmDialog, Dialog, Form, ItemFields, Menu, ModuleSelect, NotesField, Switch, TopBar } from './ui.jsx';
+import { AddButton, BackLink, Choice, ConfirmDialog, Dialog, Form, ItemFields, Menu, ModuleSelect, NotesField, Switch, TopBar } from './ui.jsx';
 
 const OWNER_TEXT = {
   comun: 'text-comun dark:text-[#7db4ff]',
@@ -111,7 +112,7 @@ function Section({ owner, category, items, hideDone, onToggleHide, onToggle }) {
   );
 }
 
-function Cover({ trip, items, home, onHome, route, hideDone }) {
+function Packing({ trip, items, route, hideDone }) {
   const sections = tripSections(items);
   const flying = trip.transport === 'plane';
   const tips = [
@@ -120,16 +121,6 @@ function Cover({ trip, items, home, onHome, route, hideDone }) {
   ].filter(Boolean);
   return (
     <>
-      <TripHeader trip={trip} top={countdown(trip, today()).days !== null && <Countdown trip={trip} />}>
-        <Route trip={trip} home={home} onHome={onHome} />
-        <progress
-          value={count(items)}
-          max={items.length || 1}
-          aria-label="Progreso total"
-          className="mt-2 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-white/30 [&::-moz-progress-bar]:bg-nina [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-nina"
-        />
-        <p className="mt-1.5 text-sm font-semibold tabular-nums">{count(items)} de {items.length} en la maleta</p>
-      </TripHeader>
       {tips.length > 0 && (
         <div className="group-card mt-3">
           <div className="row">
@@ -172,6 +163,25 @@ function Cover({ trip, items, home, onHome, route, hideDone }) {
           </section>
         );
       })}
+    </>
+  );
+}
+
+// children: las pestañas y lo que se ve en la elegida.
+function Cover({ trip, items, home, onHome, children }) {
+  return (
+    <>
+      <TripHeader trip={trip} top={countdown(trip, today()).days !== null && <Countdown trip={trip} />}>
+        <Route trip={trip} home={home} onHome={onHome} />
+        <progress
+          value={count(items)}
+          max={items.length || 1}
+          aria-label="Progreso total"
+          className="mt-2 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-white/30 [&::-moz-progress-bar]:bg-nina [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-nina"
+        />
+        <p className="mt-1.5 text-sm font-semibold tabular-nums">{count(items)} de {items.length} en la maleta</p>
+      </TripHeader>
+      <div className="mt-4">{children}</div>
       {trip.photo_at && <PhotoCredit credit={trip.photo_credit} href={trip.photo_source} />}
     </>
   );
@@ -240,9 +250,11 @@ function EditTrip({ trip, store, onClose }) {
   );
 }
 
-export default function Trip({ data: { trip, items, home }, store, profile, notify, me, route, section }) {
+export default function Trip({ data: { trip, items, home, stays }, store, profile, notify, me, route, section }) {
   const [hideDone, setHideDone] = useState(false);
   const [dialog, setDialog] = useState(null);
+  const [tab, setTab] = useState('packing');
+  const planning = tab === 'itinerary' && !section;
   const close = () => setDialog(null);
   const toggleHide = () => setHideDone(!hideDone);
 
@@ -276,9 +288,16 @@ export default function Trip({ data: { trip, items, home }, store, profile, noti
             onToggle={(item) => store.toggle(item.id, !item.is_checked, profile).catch((e) => notify(e.message))}
           />
         )
-        : <Cover trip={trip} items={items} home={home} onHome={() => setDialog('home')} route={route} hideDone={hideDone} />}
+        : (
+          <Cover trip={trip} items={items} home={home} onHome={() => setDialog('home')}>
+            <Choice legend="Qué ver" name="tab" options={{ packing: 'Maleta', itinerary: 'Itinerario' }} value={tab} onChange={setTab} />
+            {planning
+              ? <Itinerary trip={trip} stays={stays} store={store} />
+              : <Packing trip={trip} items={items} route={route} hideDone={hideDone} />}
+          </Cover>
+        )}
 
-      <AddButton label="Añadir a este viaje" onClick={() => setDialog('add')} />
+      {!planning && <AddButton label="Añadir a este viaje" onClick={() => setDialog('add')} />}
 
       {dialog === 'add' && (
         <AddItem trip={trip} store={store} categories={[...new Set(items.map((item) => item.category))]} defaults={section ?? undefined} onClose={close} />
@@ -309,7 +328,7 @@ export default function Trip({ data: { trip, items, home }, store, profile, noti
       {dialog === 'delete' && (
         <ConfirmDialog
           title="Borrar viaje"
-          question={`¿Borrar el viaje a ${trip.destination} y su lista? No se puede recuperar.`}
+          question={`¿Borrar el viaje a ${trip.destination}, su lista y su itinerario? No se puede recuperar.`}
           confirmLabel="Borrar"
           onConfirm={() => store.mutate('DELETE', `/trips/${trip.id}`).then(() => { location.hash = 'viajes'; })}
           onClose={close}

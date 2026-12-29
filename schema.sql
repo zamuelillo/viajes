@@ -79,3 +79,20 @@ CREATE TABLE IF NOT EXISTS home (
     lat REAL NOT NULL,
     lon REAL NOT NULL
 );
+
+-- 7. Alojamientos del itinerario, con los días de entrada y de salida. No influyen en la lista de la maleta.
+CREATE TABLE IF NOT EXISTS stays (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    trip_id INTEGER NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('hotel', 'apartment')),
+    check_in TEXT NOT NULL,
+    check_out TEXT NOT NULL CHECK (check_out > check_in),
+    place TEXT,
+    address TEXT,
+    reference TEXT, -- localizador de la reserva
+    phone TEXT,
+    notes TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_stays_trip ON stays (trip_id);

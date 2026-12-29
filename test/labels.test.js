@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countdown, groupTrips, monthDays, sectionName, tripSections } from '../src/labels.js';
+import { countdown, formatStay, groupTrips, itinerary, monthDays, sectionName, tripSections } from '../src/labels.js';
 
 test('agrupa los viajes en curso, futuros y pasados', () => {
   const trip = (id, start_date, end_date, status = 'active') => ({ id, start_date, end_date, status });
@@ -45,4 +45,24 @@ test('cuenta atrás antes, durante y después del viaje', () => {
   assert.equal(countdown(trip, '2027-07-03').days, null);
   // Creado en UTC cuando aquí ya es el día siguiente, o el día antes de salir.
   assert.equal(countdown({ ...trip, created_at: '2027-06-25 23:00:00' }, '2027-06-24').progress, 0);
+});
+
+test('itinerario: huecos, orden y alojamientos fuera de fechas', () => {
+  const trip = { start_date: '2027-06-26', end_date: '2027-07-02' };
+  let id = 0;
+  const stay = (check_in, check_out) => ({ id: ++id, check_in, check_out });
+  const show = (stays, dates = trip) =>
+    itinerary(dates, stays).map((row) => `${row.type}${row.outside ? '!' : ''} ${row.day.slice(5)}${row.type === 'gap' ? `>${row.check_out.slice(5)}` : ''}`);
+
+  assert.deepEqual(show([]), ['out 06-26', 'gap 06-26>07-02', 'back 07-02']);
+  assert.deepEqual(show([stay('2027-06-30', '2027-07-02'), stay('2027-06-26', '2027-06-29')]),
+    ['out 06-26', 'stay 06-26', 'gap 06-29>06-30', 'stay 06-30', 'back 07-02']);
+  // Dos a la vez, uno dentro del otro: no hay hueco.
+  assert.deepEqual(show([stay('2027-06-26', '2027-07-02'), stay('2027-06-27', '2027-06-28')]),
+    ['out 06-26', 'stay 06-26', 'stay 06-27', 'back 07-02']);
+  // El viaje ha cambiado de fechas: lo de antes, a medias y después sigue estando.
+  assert.deepEqual(show([stay('2027-06-20', '2027-06-22'), stay('2027-07-01', '2027-07-04'), stay('2027-07-05', '2027-07-06')]),
+    ['stay! 06-20', 'out 06-26', 'gap 06-26>07-01', 'stay! 07-01', 'back 07-02', 'stay! 07-05']);
+  assert.deepEqual(show([], { start_date: '2027-06-26', end_date: '2027-06-26' }), ['out 06-26', 'back 06-26']);
+  assert.match(formatStay(stay('2027-06-30', '2027-07-01')), /30 jun.*1 jul, 1 noche$/);
 });

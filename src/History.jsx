@@ -1,6 +1,7 @@
 import { ChevronRight, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api } from './api.js';
+import Itinerary from './Itinerary.jsx';
 import { OWNERS, formatDates, formatDays, groupTrips, today } from './labels.js';
 import { PhotoCredit, TripHeader, photoUrl } from './Photo.jsx';
 import { Route } from './Route.jsx';
@@ -95,6 +96,7 @@ export function PastTrip({ id, notify }) {
           >
             <NotesField trip={data.trip} />
           </Form>
+          {data.stays.length > 0 && <><h2 className="heading mt-6">Itinerario</h2><Itinerary trip={data.trip} stays={data.stays} /></>}
           <h2 className="heading mt-6">Añadido sobre la marcha</h2>
           {added.length === 0 && <p className="px-3 text-muted">En este viaje no añadisteis nada a mano.</p>}
           <ul className="group-card">
@@ -149,7 +151,7 @@ export function PastTrip({ id, notify }) {
       {deleting && (
         <ConfirmDialog
           title="Borrar viaje"
-          question={`¿Borrar el viaje a ${data.trip.destination}, su lista y su nota? No se puede recuperar.`}
+          question={`¿Borrar el viaje a ${data.trip.destination}, su lista, su itinerario y su nota? No se puede recuperar.`}
           confirmLabel="Borrar"
           onConfirm={() => api('DELETE', `/trips/${id}`).then(() => { location.hash = 'viajes'; })}
           onClose={() => setDeleting(false)}

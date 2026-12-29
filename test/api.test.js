@@ -143,6 +143,35 @@ test('cambiar los datos rehace la lista sin perder lo marcado ni lo añadido', a
   await api('DELETE', `/trips/${fresh.trip.id}`);
 });
 
+test('alojamientos del itinerario', async () => {
+  const { trip: { id } } = await api('POST', '/trips', trip);
+  const stay = { name: 'Hotel del Puerto', kind: 'hotel', check_in: '2027-01-02', check_out: '2027-01-04', phone: '', reference: 'AB12' };
+  for (const bad of [{ name: '' }, { kind: 'camping' }, { check_out: '2027-01-02' }, { check_in: '2027-01-01' }, { check_out: '2027-01-06' }]) {
+    assert.equal((await api('POST', `/trips/${id}/stays`, { ...stay, ...bad })).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await api('POST', '/trips/99999/stays', stay)).status, 404);
+  const created = await api('POST', `/trips/${id}/stays`, stay);
+  assert.deepEqual([created.status, created.stay.phone, created.stay.reference], [201, null, 'AB12']);
+  const path = `/stays/${created.stay.id}`;
+  assert.equal((await api('PUT', path, { ...stay, name: 'Otro', check_out: '2027-01-05' })).stay.name, 'Otro');
+
+  // Acortar el viaje no borra el alojamiento, pero al editarlo ya hay que ajustar sus fechas.
+  const shorter = await api('PUT', `/trips/${id}`, { ...trip, end_date: '2027-01-03' });
+  assert.equal(shorter.stays[0].check_out, '2027-01-05');
+  assert.equal((await api('PUT', path, stay)).status, 400);
+
+  const second = await api('POST', `/trips/${id}/stays`, { ...stay, check_out: '2027-01-03' });
+  assert.equal((await api('DELETE', `/stays/${second.stay.id}`)).status, 204);
+  assert.equal((await api('DELETE', `/stays/${second.stay.id}`)).status, 404);
+
+  await api('PATCH', `/trips/${id}`, { status: 'completed' });
+  assert.equal((await api('PUT', path, stay)).status, 409);
+  assert.equal((await api('DELETE', path)).status, 409);
+  assert.equal((await api('GET', `/trips/${id}`)).stays.length, 1);
+  await api('DELETE', `/trips/${id}`);
+  assert.equal((await api('PUT', path, stay)).status, 404);
+});
+
 test('casa y posición del destino', async () => {
   assert.equal((await api('PUT', '/home', { name: 'Madrid' })).status, 400);
   assert.equal((await api('PUT', '/home', { name: 'Madrid', lat: 95, lon: 0 })).status, 400);

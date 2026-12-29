@@ -125,6 +125,25 @@ export function tripValues(body) {
   };
 }
 
+// En el orden de las columnas name, kind, check_in, check_out, place, address, reference, phone, notes.
+export function stayValues(body, trip) {
+  const checkIn = date(body, 'check_in');
+  const checkOut = date(body, 'check_out');
+  if (checkOut <= checkIn) throw new HttpError(400, 'La salida debe ser al menos un día después de la entrada');
+  if (checkIn < trip.start_date || checkOut > trip.end_date) throw new HttpError(400, 'Las fechas se salen de las del viaje');
+  return [
+    text(body, 'name'),
+    oneOf(body, 'kind', ['hotel', 'apartment']),
+    checkIn,
+    checkOut,
+    optionalText(body, 'place', 200),
+    optionalText(body, 'address', 300),
+    optionalText(body, 'reference', 100),
+    optionalText(body, 'phone', 40),
+    optionalText(body, 'notes', 1000),
+  ];
+}
+
 // Ítems de la plantilla que tocan en un viaje, con su cantidad.
 export const SELECTION = `
   SELECT min(id) AS id, name, category, owner, is_liquid_over_100ml, wear_on_plane, notes,
@@ -137,9 +156,10 @@ export const SELECTION = `
   ORDER BY min(id)`;
 
 export async function requireActiveTrip(db, id) {
-  const trip = await db.prepare('SELECT status FROM trips WHERE id = ?').bind(id).first();
+  const trip = await db.prepare('SELECT status, start_date, end_date FROM trips WHERE id = ?').bind(id).first();
   if (!trip) throw new HttpError(404, 'Viaje no encontrado');
   if (trip.status !== 'active') throw new HttpError(409, 'El viaje ya está archivado');
+  return trip;
 }
 
 export async function tripWithItems(db, trip) {
@@ -156,10 +176,12 @@ export async function tripWithItems(db, trip) {
     .bind(trip.id)
     .first();
   const home = await db.prepare('SELECT name, lat, lon FROM home').first();
+  const { results: stays } = await db.prepare('SELECT * FROM stays WHERE trip_id = ? ORDER BY check_in, id').bind(trip.id).all();
   const plane = trip.transport === 'plane';
   return {
     trip: { ...trip, ...extras },
     home,
+    stays,
     items: results.map((item) => ({
       ...item,
       warn_liquid: plane && !trip.checked_luggage && item.is_liquid_over_100ml === 1,

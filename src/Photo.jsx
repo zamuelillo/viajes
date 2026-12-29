@@ -23,7 +23,7 @@ export function PhotoHeader({ src, className = '', children }) {
 export function TripHeader({ trip, top, children }) {
   if (!trip.photo_at) return <TripSign trip={trip}>{top}{children}</TripSign>;
   return (
-    <PhotoHeader src={photoUrl(trip)} className={`mb-16 has-[+.group-card]:mb-5 ${top ? 'pt-2' : 'pt-44'}`}>
+    <PhotoHeader src={photoUrl(trip)} className={`mb-16 ${top ? 'pt-2' : 'pt-44'}`}>
       {top}
       <TripSummary trip={trip}>{children}</TripSummary>
     </PhotoHeader>

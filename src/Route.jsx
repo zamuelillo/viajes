@@ -28,7 +28,7 @@ function useDistance(home, trip) {
   return road ? formatKm(road) : `unos ${formatKm(straightKm(home, trip) * 1.3)}`;
 }
 
-const Car = () => (
+export const Car = () => (
   <svg viewBox="0 0 28 28" fill="currentColor" className="size-8">
     <path fillRule="evenodd" d="M2.2 18.5c-.7 0-1.2-.5-1.2-1.2v-2.6c0-1.3.8-2.3 2-2.6l2.6-.7 2.7-3.5c.8-1 1.9-1.5 3.2-1.5h4.3c1.3 0 2.5.5 3.4 1.4l3.3 3.4 2.3.6c1.4.4 2.2 1.5 2.2 2.9v2.6c0 .7-.5 1.2-1.2 1.2h-.5a3.4 3.4 0 0 0-6.7 0H9.400a3.4 3.4 0 0 0-6.7 0zM8 11.3h4.7V8.2h-1.2c-.8 0-1.4.3-1.9.9zM14.3 11.3h5.5l-1.9-2c-.6-.7-1.3-1.1-2.1-1.1h-1.5z" />
     <circle cx="6.05" cy="19" r="2.35" />
@@ -56,7 +56,7 @@ export function Route({ trip, home, onHome }) {
   return (
     <div className="mt-2 flex min-h-11 items-center gap-3 text-[0.9375rem] font-semibold">
       {home
-        ? <span className="max-w-[35%] truncate">{home.name}</span>
+        ? <House role="img" aria-label="Casa" size={24} className="shrink-0" />
         : <button type="button" onClick={onHome} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/25 px-4 backdrop-blur-lg"><House aria-hidden="true" size={18} />Poner casa</button>}
       <span aria-hidden="true" className="relative h-8 flex-1">
         <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/35" />
