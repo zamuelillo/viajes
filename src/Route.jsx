@@ -36,13 +36,13 @@ export const Car = () => (
   </svg>
 );
 
-// Días que faltan: en grande sobre la foto, o en una línea dentro de la señal.
+// Días que faltan: en grande sobre la foto, a la altura del menú, o en una línea dentro de la señal.
 export function Countdown({ trip }) {
   const { days, label } = countdown(trip, today());
   if (days === null) return null;
   if (!trip.photo_at) return <p className="mt-2 text-2xl font-bold tabular-nums">{days} {label}</p>;
   return (
-    <p className="mb-14 text-center text-lg font-semibold">
+    <p className="-mt-12 mb-14 text-center text-lg font-semibold">
       <span className="block text-[7rem] leading-[0.95] tracking-tighter text-white/90 tabular-nums">{days}</span> {label}
     </p>
   );

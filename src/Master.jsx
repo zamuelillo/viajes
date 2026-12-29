@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from './api.js';
 import { MODULES, OWNERS, formatQuantity } from './labels.js';
 import { plain } from './photos.js';
-import { AddButton, ConfirmDialog, Dialog, Form, ItemFields, ModuleSelect, Switch, TopBar } from './ui.jsx';
+import { AddButton, ConfirmDialog, Dialog, Form, ItemFields, ModuleSelect, Switch } from './ui.jsx';
 import { useLoad } from './useLoad.js';
 
 function NumberRow({ label, ...props }) {
@@ -74,7 +74,6 @@ export default function Master() {
   const shown = items.filter((item) => (search ? plain(`${item.name} ${item.category}`).includes(search) : item.module_value === module));
   return (
     <>
-      <TopBar />
       <h1 className="title px-1">Plantilla</h1>
       <p className="mb-3 px-1 text-muted">De aquí sale la lista de cada viaje nuevo.</p>
       {error && <p role="alert" className="mb-3 px-1 font-semibold text-danger">{error}</p>}

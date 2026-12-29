@@ -1,6 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" fill="#0b4ea2" />
-  <path d="M204 176v-32a16 16 0 0 1 16-16h72a16 16 0 0 1 16 16v32" fill="none" stroke="#fff" stroke-width="22" />
-  <rect x="120" y="172" width="272" height="196" rx="28" fill="#f2b705" />
-  <path d="m204 272 38 38 70-76" fill="none" stroke="#14233b" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Al 90 % para que quepa en el círculo seguro de los iconos de Android. -->
+  <g transform="translate(32.8 25.6) scale(0.9)">
+    <g fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M226 322 176 366 112 358" />
+      <path d="M304 316 352 356 330 418h36" />
+    </g>
+    <g transform="rotate(10 262 220)">
+      <path d="M218 128v-26a20 20 0 0 1 20-20h52a20 20 0 0 1 20 20v26" fill="none" stroke="#fff" stroke-width="24" />
+      <rect x="142" y="124" width="244" height="200" rx="36" fill="#f2b705" />
+      <path d="M194 124v200M334 124v200" stroke="#d89b00" stroke-width="16" />
+    </g>
+    <path d="M52 186h48M36 244h56" stroke="#fff" stroke-width="22" stroke-linecap="round" opacity="0.8" />
+  </g>
 </svg>

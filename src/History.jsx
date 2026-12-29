@@ -54,7 +54,6 @@ export function Trips() {
   const groups = groupTrips(data?.trips ?? [], today());
   return (
     <>
-      <TopBar />
       <h1 className="title px-1">Viajes</h1>
       {error && <p role="alert" className="mt-4 px-1 font-semibold text-danger">{error}</p>}
       {data?.trips.length === 0 && (
