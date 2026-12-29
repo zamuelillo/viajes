@@ -96,3 +96,9 @@ CREATE TABLE IF NOT EXISTS stays (
 );
 
 CREATE INDEX IF NOT EXISTS idx_stays_trip ON stays (trip_id);
+
+-- 8. Nombre propio con el que se muestra a alguien. Vive aquí y no en el código, que es público.
+CREATE TABLE IF NOT EXISTS owner_names (
+    owner TEXT PRIMARY KEY CHECK (owner IN ('papa', 'mama', 'nina')),
+    name TEXT NOT NULL
+);

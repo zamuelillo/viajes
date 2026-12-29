@@ -172,6 +172,10 @@ test('alojamientos del itinerario', async () => {
   assert.equal((await api('PUT', path, stay)).status, 404);
 });
 
+test('nombres propios', async () => {
+  assert.deepEqual((await api('GET', '/names')).names, {});
+});
+
 test('casa y posición del destino', async () => {
   assert.equal((await api('PUT', '/home', { name: 'Madrid' })).status, 400);
   assert.equal((await api('PUT', '/home', { name: 'Madrid', lat: 95, lon: 0 })).status, 400);

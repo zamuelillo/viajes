@@ -1,5 +1,12 @@
 export const OWNERS = { comun: 'Común', papa: 'Papá', mama: 'Mamá', nina: 'Niña' };
 
+// Los nombres propios llegan de la BD (/api/names); se guardan para tenerlos ya al abrir la app.
+export function setNames(names) {
+  Object.assign(OWNERS, names);
+  localStorage.setItem('names', JSON.stringify(names));
+}
+Object.assign(OWNERS, JSON.parse(globalThis.localStorage?.getItem('names') ?? '{}'));
+
 export const MODULES = {
   all: 'Todos los viajes',
   winter: 'Invierno',

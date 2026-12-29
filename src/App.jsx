@@ -2,7 +2,7 @@ import { CalendarDays, ListChecks, Luggage, Settings as Gear } from 'lucide-reac
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { api } from './api.js';
 import { PastTrip, Trips } from './History.jsx';
-import { OWNERS } from './labels.js';
+import { setNames } from './labels.js';
 import Master from './Master.jsx';
 import Settings from './Settings.jsx';
 import StartTrip from './StartTrip.jsx';
@@ -39,6 +39,7 @@ function ChooseProfile({ onChoose }) {
 export default function App() {
   const [profile, setProfile] = useState(() => localStorage.getItem('profile'));
   const [toast, setToast] = useState(null);
+  const [, setNamed] = useState(null);
   const { data, offline } = useSyncExternalStore(store.subscribe, store.getState);
   // #pantalla-id/responsable/sección
   const hash = useSyncExternalStore(onHash, () => location.hash);
@@ -57,6 +58,14 @@ export default function App() {
       document.removeEventListener('visibilitychange', poll);
     };
   }, [tripId]);
+
+  useEffect(() => {
+    // Sin respuesta, se queda con los que ya había.
+    api('GET', '/names').then(({ names }) => {
+      setNames(names);
+      setNamed(names); // vuelve a pintar con ellos
+    }, () => {});
+  }, []);
 
   useEffect(() => {
     scrollTo(0, history.state?.y ?? 0);

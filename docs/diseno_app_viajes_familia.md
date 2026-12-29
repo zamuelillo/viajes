@@ -126,6 +126,7 @@ Al pulsar **Iniciar viaje**, solicita:
 * Permite a Papá y Mamá añadir, editar o borrar ítems de los 4 módulos (Base, Invierno/Verano, Hotel/Apartamento, Coche/Avión) para que cada viaje futuro sea más preciso.
 
 ### E. Pantalla: Ajustes
+* Los nombres propios se guardan en `owner_names`, no en el código, que es público.
 * **Aspecto:** `Claro`, `Oscuro` o `Sistema`, solo en ese móvil.
 * **Quién usa este móvil:** Papá o Mamá.
 * **Casa:** Ciudad desde la que se cuentan los kilómetros, común a los dos.
