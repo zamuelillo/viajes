@@ -250,7 +250,7 @@ function EditTrip({ trip, store, onClose }) {
   );
 }
 
-export default function Trip({ data: { trip, items, home, stays }, store, profile, notify, me, route, section }) {
+export default function Trip({ data: { trip, items, home, stays }, store, profile, notify, route, section }) {
   const [hideDone, setHideDone] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [tab, setTab] = useState('packing');
@@ -262,7 +262,7 @@ export default function Trip({ data: { trip, items, home, stays }, store, profil
     <>
       {section && trip.photo_at && <Backdrop src={photoUrl(trip)} />}
       <TopBar
-        left={section ? <BackLink href={route} label={`Volver a ${trip.destination}`} /> : me}
+        left={section ? <BackLink href={route} label={`Volver a ${trip.destination}`} /> : null}
         right={(
           <Menu
             actions={[

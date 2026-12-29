@@ -63,7 +63,7 @@ function EditItem({ item, categories, onSaved, onClose }) {
   );
 }
 
-export default function Master({ me }) {
+export default function Master() {
   const { data, error, reload } = useLoad('/master-items');
   const [module, setModule] = useState('all');
   const [query, setQuery] = useState('');
@@ -74,7 +74,7 @@ export default function Master({ me }) {
   const shown = items.filter((item) => (search ? plain(`${item.name} ${item.category}`).includes(search) : item.module_value === module));
   return (
     <>
-      <TopBar right={me} />
+      <TopBar />
       <h1 className="title px-1">Plantilla</h1>
       <p className="mb-3 px-1 text-muted">De aquí sale la lista de cada viaje nuevo.</p>
       {error && <p role="alert" className="mb-3 px-1 font-semibold text-danger">{error}</p>}

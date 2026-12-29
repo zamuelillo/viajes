@@ -49,12 +49,12 @@ function TripList({ title, trips }) {
   );
 }
 
-export function Trips({ me }) {
+export function Trips() {
   const { data, error } = useLoad('/trips');
   const groups = groupTrips(data?.trips ?? [], today());
   return (
     <>
-      <TopBar right={me} />
+      <TopBar />
       <h1 className="title px-1">Viajes</h1>
       {error && <p role="alert" className="mt-4 px-1 font-semibold text-danger">{error}</p>}
       {data?.trips.length === 0 && (

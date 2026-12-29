@@ -1,4 +1,4 @@
-import { CalendarDays, CircleUserRound, ListChecks, Luggage, Settings as Gear } from 'lucide-react';
+import { CalendarDays, ListChecks, Luggage, Settings as Gear } from 'lucide-react';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { api } from './api.js';
 import { PastTrip, Trips } from './History.jsx';
@@ -29,7 +29,7 @@ function ChooseProfile({ onChoose }) {
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-3 p-5">
       <p className="mb-4 font-road text-2xl font-extrabold text-tint">Trotamaletas</p>
       <h1 className="title">¿Quién hace la maleta?</h1>
-      <p className="mb-4 text-muted">Se verá quién ha metido cada cosa. Puedes cambiarlo cuando quieras.</p>
+      <p className="mb-4 text-muted">Se verá quién ha metido cada cosa. Puedes cambiarlo en Ajustes.</p>
       <button type="button" className="btn min-h-20 bg-papa text-2xl text-white" onClick={() => onChoose('papa')}>Soy Papá</button>
       <button type="button" className="btn min-h-20 bg-mama text-2xl text-white" onClick={() => onChoose('mama')}>Soy Mamá</button>
     </main>
@@ -75,25 +75,14 @@ export default function App() {
   };
   if (profile !== 'papa' && profile !== 'mama') return <ChooseProfile onChoose={chooseProfile} />;
 
-  const me = (
-    <button
-      type="button"
-      className="glass glass-btn px-4"
-      aria-label={`Soy ${OWNERS[profile]}. Cambiar de perfil`}
-      onClick={() => chooseProfile(profile === 'papa' ? 'mama' : 'papa')}
-    >
-      <CircleUserRound aria-hidden="true" size={21} />
-      {OWNERS[profile]}
-    </button>
-  );
   const status = toast?.message ?? (offline && 'Sin conexión: puede haber cambios que no ves.');
 
   let view;
   if (current === 'nuevo') view = <StartTrip left={<BackLink href="#viajes" label="Volver a Viajes" />} notify={notify} />;
-  else if (current === 'viajes') view = id ? <PastTrip key={id} id={id} notify={notify} /> : <Trips me={me} />;
-  else if (current === 'plantilla') view = <Master me={me} />;
+  else if (current === 'viajes') view = id ? <PastTrip key={id} id={id} notify={notify} /> : <Trips />;
+  else if (current === 'plantilla') view = <Master />;
   else if (current === 'ajustes') view = <Settings store={store} profile={profile} onProfile={chooseProfile} />;
-  else if (!data) view = <><TopBar left={me} /><p className="px-1 text-muted">{offline ? 'No se ha podido cargar el viaje. Se reintenta solo cada 10 segundos.' : 'Cargando el viaje…'}</p></>;
+  else if (!data) view = <><TopBar /><p className="px-1 text-muted">{offline ? 'No se ha podido cargar el viaje. Se reintenta solo cada 10 segundos.' : 'Cargando el viaje…'}</p></>;
   else if (data.trip?.status === 'completed') view = <PastTrip id={data.trip.id} notify={notify} />;
   else if (data.trip) {
     view = (
@@ -103,22 +92,21 @@ export default function App() {
         store={store}
         profile={profile}
         notify={notify}
-        me={me}
         route={`#${route || 'viaje'}`}
         section={category === undefined ? null : { owner, category }}
       />
     );
-  } else if (!id) view = <StartTrip left={me} notify={notify} />;
-  else view = <><TopBar left={me} /><p className="px-1">Este viaje ya no existe. <a href="#viajes" className="font-semibold text-tint">Ver los demás viajes</a></p></>;
+  } else if (!id) view = <StartTrip notify={notify} />;
+  else view = <><TopBar /><p className="px-1">Este viaje ya no existe. <a href="#viajes" className="font-semibold text-tint">Ver los demás viajes</a></p></>;
 
-  // En las pantallas principales, donde arriba queda sitio entre los botones.
+  // En las pantallas principales: las demás tienen arriba el botón de volver.
   const onTrip = current === 'viaje' && category === undefined && data?.trip?.status === 'active';
   const named = onTrip || current === 'plantilla' || current === 'ajustes' || (current === 'viajes' && !id);
 
   return (
     <>
       {named && (
-        <p className={`pointer-events-none absolute inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-1 mx-auto h-11 max-w-[34rem] items-center px-5 font-road text-lg font-extrabold ${onTrip ? 'hidden justify-center min-[23rem]:flex' : 'flex'} ${onTrip && data.trip.photo_at ? 'text-white [text-shadow:0_1px_8px_rgb(0_0_0/0.6)]' : 'text-tint'}`}>
+        <p className={`pointer-events-none absolute inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-1 mx-auto flex h-11 max-w-[34rem] items-center px-5 font-road text-lg font-extrabold ${onTrip && data.trip.photo_at ? 'text-white [text-shadow:0_1px_8px_rgb(0_0_0/0.6)]' : 'text-tint'}`}>
           Trotamaletas
         </p>
       )}
